@@ -81,7 +81,7 @@ npm test           # run npm install first: the pack test needs foundryvtt-cli
 
 ## Links
 
-- [Docs](https://onlyworlds.github.io) · [The OnlyWorlds schema](https://github.com/OnlyWorlds/OnlyWorlds)
+- [Docs](https://docs.onlyworlds.com) · [The OnlyWorlds schema](https://github.com/OnlyWorlds/OnlyWorlds)
 - [Discord](https://discord.gg/twCjqvVBwb) · [Issues](https://github.com/OnlyWorlds/foundry-converter/issues)
 
 ## Licence
