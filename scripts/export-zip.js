@@ -48,6 +48,14 @@ if (entries.length < 3) {
   console.error(`error: expected module.json, lib/ and src/ under ${moduleDir}`);
   process.exit(1);
 }
+// The zip holds the repository's bytes: a working tree whose text files were checked out
+// with Windows line endings is refused, never zipped as it stands.
+const crlf = entries.filter((e) => e.data.includes("\r\n")).map((e) => e.name);
+if (crlf.length) {
+  console.error(`error: ${crlf.length} file(s) hold Windows line endings (${crlf[0]}, ...).`);
+  console.error("Check the files out again with LF (git rm --cached -r -q . && git reset --hard), then rerun.");
+  process.exit(1);
+}
 
 const zip = zipBuffer(entries);
 const outPath = args.out ? resolve(args.out) : join(repo, "export-module.zip");
