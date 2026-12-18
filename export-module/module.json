@@ -1,0 +1,14 @@
+{
+  "id": "onlyworlds-export",
+  "title": "OnlyWorlds Export",
+  "description": "Export a campaign's journals and actors as two OnlyWorlds world files: one for the GM, with what players cannot read marked hidden, and one for the players without it. GM only.",
+  "version": "0.1.0",
+  "authors": [{ "name": "OnlyWorlds" }],
+  "compatibility": { "minimum": "13", "verified": "14" },
+  "esmodules": ["src/glue.js"],
+  "url": "https://github.com/OnlyWorlds/foundry-converter",
+  "license": "MIT",
+  "readme": "https://github.com/OnlyWorlds/foundry-converter/blob/main/README.md",
+  "manifest": "https://github.com/OnlyWorlds/foundry-converter/releases/latest/download/onlyworlds-export.json",
+  "download": "https://github.com/OnlyWorlds/foundry-converter/releases/download/export-v0.1.0/onlyworlds-export.zip"
+}

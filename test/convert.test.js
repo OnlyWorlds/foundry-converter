@@ -126,7 +126,7 @@ test("page HTML: links resolve to @UUID, dangling renders loud, metadata + diacr
 
 // --- module shape -----------------------------------------------------------
 
-test("module.json shape matches the brief", () => {
+test("module.json shape: id, title, compatibility and the compendium pack", () => {
   const folder = readWorldFolder(FIXTURE);
   const { manifest, journals } = buildModule(folder, "ow-gullwrack-sound");
 

@@ -8,13 +8,19 @@
   },
   "scripts": {
     "fixtures": "node fixtures/make_fixture.js",
-    "test": "node --test test/convert.test.js",
+    "test": "node --test test/convert.test.js \"test/export-*.test.js\"",
+    "build:export-sdk": "node scripts/build-export-sdk.js",
     "pack": "node scripts/pack.js",
-    "build:zip": "node scripts/release-zip.js"
+    "build:zip": "node scripts/release-zip.js",
+    "build:export-zip": "node scripts/export-zip.js"
   },
   "license": "MIT",
   "private": false,
   "devDependencies": {
-    "@foundryvtt/foundryvtt-cli": "^3.0.4"
+    "@foundryvtt/foundryvtt-cli": "^3.0.4",
+    "@onlyworlds/sdk": "4.260.0",
+    "esbuild": "0.28.2",
+    "fflate": "0.8.4",
+    "parse5": "8.0.1"
   }
 }
