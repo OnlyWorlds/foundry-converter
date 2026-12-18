@@ -35,6 +35,9 @@ test("export-zip: module.json at the root, lib/ and src/ under it, two runs give
       "src/export/write.js",
       "src/glue.js",
     ]);
+    for (const [name, data] of Object.entries(files)) {
+      assert.equal(Buffer.from(data).includes("\r\n"), false, `${name} holds no Windows line ending`);
+    }
     assert.deepEqual(Buffer.from(files["module.json"]), readFileSync(new URL("module.json", moduleDir)));
     assert.deepEqual(Buffer.from(files["src/glue.js"]), readFileSync(new URL("src/glue.js", moduleDir)));
   } finally {
