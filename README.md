@@ -2,7 +2,7 @@
 
 Converts an OnlyWorlds world folder into the source of a Foundry VTT module: a journal compendium with one page per element and every link as a clickable `@UUID` reference. Pack the source to install it in Foundry.
 
-It runs one way, out of OnlyWorlds. Every element becomes a journal page; Foundry Actors and Items (character sheets, gear) are not made, since those depend on the game system.
+The converter runs one way, out of OnlyWorlds. Every element becomes a journal page; Foundry Actors and Items (character sheets, gear) are not made, since those depend on the game system. For the other way, from a Foundry campaign into OnlyWorlds, see [Export a campaign from Foundry](#export-a-campaign-from-foundry) below.
 
 ## Install
 
@@ -72,11 +72,68 @@ npm run build:zip -- --module ./ow-my-world      # module.zip, with module.json 
 
 Attach `module.json` and `module.zip` to a release tagged `v<version>`. Users install with **Setup → Add-on Modules → Install Module**, pasting `https://github.com/<you>/<repo>/releases/latest/download/module.json`. [RELEASING.md](RELEASING.md) has the steps.
 
+## Export a campaign from Foundry
+
+**OnlyWorlds Export** is a separate Foundry module, in `export-module/`, for the other direction: it turns a campaign's journals and actors into an OnlyWorlds world. It is a first version: nothing is sent anywhere, and it changes none of your journals or actors.
+
+### Two files
+
+Press **OnlyWorlds export** at the top of the Journal sidebar (only a GM sees the button). You get two OnlyWorlds world files (`.owworld`):
+
+- **For me** (`<campaign>-for-me.owworld`): everything, with whatever your players cannot read marked hidden. Keep it to yourself.
+- **For my players** (`<campaign>-for-my-players.owworld`): the same world without the hidden elements. **This is the one that is safe to share.**
+
+### What your players can read
+
+The module decides this itself, page by page, the way Foundry shows journals to players:
+
+- A page crosses into the players' file when its level for All Players is Observer or higher and no single player is set lower. A page you have shown to some players but not to others stays with you.
+- An entry with some pages players can read becomes one element holding those pages. Its other pages, and its secret sections you have not revealed, go into one hidden element of their own ("<name> (hidden details)"). A secret you have revealed in play crosses.
+- An entry players cannot open, with a page you have opened to them: the page crosses under its own name, and the entry's name stays in its hidden details. Foundry does not list that entry for your players; the export keeps its name back too.
+- An entry players cannot read at all becomes one hidden element.
+- In a compendium, the pack's setting for players decides.
+- A journal entry a player owns is their own writing: it is left out unless you tick it in the dialog.
+- Links to something players can read stay links; any other link keeps only its label (an `@Embed` is treated as a link, never expanded; the dialog counts the ones whose page is not in the players' file).
+- Text a page does not show (under a `hidden` attribute or `display: none`) is left out.
+- On D&D 5e, a check or save written to hide its DC from players (`hideDC`) crosses without the DC. A roll with a label crosses as its label, as the page shows it; a roll without one stays as you typed it.
+- Only pictures with an `https` address cross. Pictures stored in your Foundry data folder and pictures pasted into the text stay behind; the dialog counts them.
+
+### Types and actors
+
+The dialog lists your folders. Choose an OnlyWorlds type for each, or leave it out; a folder named NPCs, Characters, Locations, Places, Monsters or Bestiary starts with a guess. The compendiums that came with your game system or a module are listed apart, closed, and stay out unless you choose a type there. Entries made by the OnlyWorlds import module keep their types and ids.
+
+Actors cross from folders you type Character or Creature. On D&D 5e:
+
+- an actor players can see only at Limited crosses with its name, its portrait and its public biography; the rest of its biography and its numbers go to its hidden details;
+- at Observer or above, its biography crosses (unrevealed secrets held back), with its ability scores, level and hit points on a Character, or its challenge rating on a Creature;
+- below Limited, it is hidden whole.
+
+On another game system, an actor crosses with its name and portrait only. The party's own characters follow the same rules; the dialog names the ones other players cannot see, and the tick **Player characters visible** shows them to everyone.
+
+### What it writes in Foundry
+
+Two settings of its own, in your world: a random value the element ids are made from (created at your first export, so a second export gives the same ids) and your folder choices. Nothing else. A world copied from another after that first export keeps the same value, so both make the same ids.
+
+### Not in this version
+
+Scenes, maps and pins; items; sending to onlyworlds.com; anything written back into your journals; Monk's Enhanced Journal's own page types; mapping an imported page's links back through its compendium. A second export does not update the world you opened before: Atlas opens each file as a new world.
+
+### Install
+
+In Foundry, open **Add-on Modules → Install Module**, paste this manifest address and install:
+
+```
+https://github.com/OnlyWorlds/foundry-converter/releases/latest/download/onlyworlds-export.json
+```
+
+Or copy the `export-module/` folder into your Foundry user data folder as `Data/modules/onlyworlds-export/`. Either way, enable **OnlyWorlds Export** in **Manage Modules** and reload. It is made for and tried on Foundry 14. Its manifest lets Foundry 13 install it too; it has not been tried there.
+
 ## Development
 
 ```
 npm run fixtures   # regenerate the synthetic test world
 npm test           # run npm install first: the pack test needs foundryvtt-cli
+npm run build:export-sdk   # rebuild export-module/lib/ow-sdk.js from the pinned @onlyworlds/sdk
 ```
 
 ## Links

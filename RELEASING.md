@@ -98,3 +98,13 @@ listing on `foundryvtt.com/packages` is a separate, discoverability-only step
 Bump `--version` (e.g. `1.1.0`), repeat steps 1–4 with the new tag. Foundry
 detects the newer `version` in the always-latest manifest and offers the update;
 the pinned `download` URL for the new tag serves the new ZIP.
+
+## Releasing the export module
+
+The export module (`export-module/`) has releases of its own, tagged `export-v<version>`.
+
+1. In `export-module/module.json`, raise `version` and change the version in the `download` address to match: `https://github.com/OnlyWorlds/foundry-converter/releases/download/export-v<version>/onlyworlds-export.zip`. Change both together; a test checks that they agree.
+2. Run `npm run build:export-zip`. It writes `export-module.zip` at the repository root, with `module.json` at the zip's root and the module's `src/` and `lib/` beside it.
+3. Create a release tagged `export-v<version>` and attach two files, each under the export module's own name: `export-module/module.json` as `onlyworlds-export.json`, and `export-module.zip` as `onlyworlds-export.zip`. Never attach a file named `module.json` or `module.zip` to a release of this repository: a world module built by the converter with no `--repo-url` looks for its updates under those names here.
+
+Users install from `https://github.com/OnlyWorlds/foundry-converter/releases/latest/download/onlyworlds-export.json`, which serves that file from the repository's newest release. So any release of this repository that does not carry those two files is created with `--latest=false` (`gh release create <tag> --latest=false`), or that address stops answering.
