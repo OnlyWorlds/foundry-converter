@@ -74,20 +74,22 @@ Attach `module.json` and `module.zip` to a release tagged `v<version>`. Users in
 
 ## Export a campaign from Foundry
 
-**OnlyWorlds Export** is a separate Foundry module, in `export-module/`, for the other direction: it turns a campaign's journals and actors into an OnlyWorlds world. It is a first version: nothing is sent anywhere, and it changes none of your journals or actors.
+OnlyWorlds Export is a separate Foundry module. It turns the journals and actors you select into two files you can open in Atlas. Each opens as a new world. Nothing is sent anywhere, and your journals and actors stay unchanged.
 
 ### Two files
 
-Press **OnlyWorlds export** at the top of the Journal sidebar (only a GM sees the button). You get two OnlyWorlds world files (`.owworld`):
+Only a GM sees **OnlyWorlds export** at the top of the Journal sidebar. Press it and choose what to include in the dialog.
 
-- **For me** (`<campaign>-for-me.owworld`): everything, with whatever your players cannot read marked hidden. Keep it to yourself.
-- **For my players** (`<campaign>-for-my-players.owworld`): the same world without the hidden elements. **This is the one that is safe to share.**
+- **For me** (`<campaign>-for-me.owworld`) includes hidden details. Keep this file private.
+- **For my players** (`<campaign>-for-my-players.owworld`) leaves out hidden elements. This is the file to review and share with the group.
 
 ### What your players can read
 
-The module decides this itself, page by page, the way Foundry shows journals to players:
+Journal access is checked page by page. A page visible to only some players stays out of the group file. Before sharing, check the text everyone can see, including link labels, and your choice for **Player characters visible**.
 
-- A page crosses into the players' file when its level for All Players is Observer or higher and no single player is set lower. A page you have shown to some players but not to others stays with you.
+In detail, the way Foundry shows journals to players:
+
+- A page goes into the players' file when its level for All Players is Observer or higher and no single player is set lower. A page you have shown to some players but not to others stays with you.
 - An entry with some pages players can read becomes one element holding those pages. Its other pages, and its secret sections you have not revealed, go into one hidden element of their own ("<name> (hidden details)"). A secret you have revealed in play crosses.
 - An entry players cannot open, with a page you have opened to them: the page crosses under its own name, and the entry's name stays in its hidden details. Foundry does not list that entry for your players; the export keeps its name back too.
 - An entry players cannot read at all becomes one hidden element.
@@ -102,9 +104,9 @@ The module decides this itself, page by page, the way Foundry shows journals to 
 
 The dialog lists your folders. Choose an OnlyWorlds type for each, or leave it out; a folder named NPCs, Characters, Locations, Places, Monsters or Bestiary starts with a guess. The compendiums that came with your game system or a module are listed apart, closed, and stay out unless you choose a type there. Entries made by the OnlyWorlds import module keep their types and ids.
 
-Actors cross from folders you type Character or Creature. On D&D 5e:
+Actors are exported from folders you type Character or Creature. On D&D 5e:
 
-- an actor players can see only at Limited crosses with its name, its portrait and its public biography; the rest of its biography and its numbers go to its hidden details;
+- an actor players can see only at Limited goes into the players' file with its name, its portrait and its public biography; the rest of its biography and its numbers go to its hidden details;
 - at Observer or above, its biography crosses (unrevealed secrets held back), with its ability scores, level and hit points on a Character, or its challenge rating on a Creature;
 - below Limited, it is hidden whole.
 
