@@ -22,15 +22,20 @@ const UUID_RE =
 // are folder-sync and server bookkeeping, not world content -- rendering them as
 // lore fields was caught in the first licensed render check. The other served
 // keys are the standard's own list (schema-dist server_fields.json: its
-// server_fields and what a tool sends back). `type` stays: with it every page has
-// a field list, and the export module drops a page's first plain <dl> as this one,
-// so a page without one would lose a list its reader wrote.
+// server_fields, its marks, what a tool sends back and what a door derives),
+// skipped whatever their value or prefix (`x_served_trimmed` is not an extension
+// field). The hidden mark still reaches the page's flag (journals.js). `type`
+// stays: with it every page has a field list, and the export module drops a
+// page's first plain <dl> as this one, so a page without one would lose a list
+// its reader wrote.
 const SKIP_FIELDS = new Set([
   "id", "name", "description",
   "created_at", "updated_at", "local_updated_at", "server_updated_at",
   "change_seq",
   "created_by", "changed_by", "changed_via", "changed_client", "doors",
+  "hidden", "known_of", "x_served_trimmed",
   "left_out_seal",
+  "date_labels",
 ]);
 
 export function escapeHtml(s) {

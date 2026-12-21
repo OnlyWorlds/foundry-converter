@@ -51,6 +51,7 @@ A large world takes a while: 5,000 elements took about 50 seconds on the compute
 - Each element's description, its text and number fields, and its links to other elements. A link to an element that is neither in the file nor in the compendium shows as `(unlinked: <id tail>)`.
 - Maps, Pins, Zones and Markers that are elements of the world, as pages of text, not as Foundry scenes. The ones an older world keeps in its `spatial/` folder do not come.
 - Types and fields the module does not know come too.
+- A page lists the element's own fields only. What onlyworlds.com adds to an element in a file, such as when it was last changed, by whom, or that it is marked hidden, is not shown as a field. A page of an element marked hidden keeps that mark: an export still leaves it out of the file for your players.
 - Foundry's own link commands in your text, such as `@UUID[...]` or `@Macro[...]`, show as you typed them and do nothing. What stands in double square brackets, such as the dice `[[/r 1d6]]`, stays live.
 
 ### What does not

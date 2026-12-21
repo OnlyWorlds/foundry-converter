@@ -2,7 +2,7 @@
   "id": "onlyworlds",
   "title": "OnlyWorlds",
   "description": "Bring an OnlyWorlds world into your game as a compendium of linked journals, and save a campaign's journals and actors as an OnlyWorlds world file. GM only.",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "authors": [{ "name": "OnlyWorlds" }],
   "compatibility": { "minimum": "13", "verified": "14" },
   "esmodules": ["src/glue.js"],
@@ -10,5 +10,5 @@
   "license": "MIT",
   "readme": "https://github.com/OnlyWorlds/foundry-converter/blob/main/README.md",
   "manifest": "https://github.com/OnlyWorlds/foundry-converter/releases/latest/download/onlyworlds.json",
-  "download": "https://github.com/OnlyWorlds/foundry-converter/releases/download/module-v0.2.0/onlyworlds.zip"
+  "download": "https://github.com/OnlyWorlds/foundry-converter/releases/download/module-v0.2.1/onlyworlds.zip"
 }
