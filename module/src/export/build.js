@@ -130,7 +130,10 @@ export function buildExport(input) {
       const pages = sortPages(d.pages).map((page) => ({
         data: page,
         uuid: `${doc.uuid}.JournalEntryPage.${page._id}`,
-        visible: playersLevel([page, d], users, doc.pack) >= LEVELS.OBSERVER && !heldRaw(page.text?.content, page.text?.markdown),
+        // A page of an element its author marked hidden stays the GM's, also where players can
+        // open it: showing it at the table is no word that it may go into a file to share.
+        visible: playersLevel([page, d], users, doc.pack) >= LEVELS.OBSERVER && page.flags?.["ow-foundry"]?.hidden !== true
+          && !heldRaw(page.text?.content, page.text?.markdown),
       }));
       if (imported) {
         summary.journals.imported++;

@@ -44,7 +44,7 @@ The emitted `module.json` already contains, for this version:
 ## 2. Compile the LevelDB pack
 
 ```
-npm run pack -- --module ./ow-<slug>
+node scripts/pack.js --module ./ow-<slug>
 ```
 
 Produces `ow-<slug>/packs/lore/` (LevelDB), the distributable pack form.
@@ -52,7 +52,7 @@ Produces `ow-<slug>/packs/lore/` (LevelDB), the distributable pack form.
 ## 3. Build the release ZIP
 
 ```
-npm run build:zip -- --module ./ow-<slug>
+node scripts/release-zip.js --module ./ow-<slug>
 ```
 
 Produces `ow-<slug>/module.zip` with the **internal layout Foundry expects**:
@@ -99,12 +99,18 @@ Bump `--version` (e.g. `1.1.0`), repeat steps 1–4 with the new tag. Foundry
 detects the newer `version` in the always-latest manifest and offers the update;
 the pinned `download` URL for the new tag serves the new ZIP.
 
-## Releasing the export module
+## Releasing the Foundry module
 
-The export module (`export-module/`) has releases of its own, tagged `export-v<version>`.
+The Foundry module (`module/`, id `onlyworlds`) has releases of its own, tagged `module-v<version>`.
 
-1. In `export-module/module.json`, raise `version` and change the version in the `download` address to match: `https://github.com/OnlyWorlds/foundry-converter/releases/download/export-v<version>/onlyworlds-export.zip`. Change both together; a test checks that they agree.
-2. Run `npm run build:export-zip`. It writes `export-module.zip` at the repository root, with `module.json` at the zip's root and the module's `src/` and `lib/` beside it. The zip holds the repository's own bytes: `.gitattributes` checks text files out with LF on every machine, and the script refuses a working tree whose files hold Windows line endings (a checkout made before that file existed: check the files out again, then rerun).
-3. Create a release tagged `export-v<version>` and attach two files, each under the export module's own name: `export-module/module.json` as `onlyworlds-export.json`, and `export-module.zip` as `onlyworlds-export.zip`. Never attach a file named `module.json` or `module.zip` to a release of this repository: a world module built by the converter with no `--repo-url` looks for its updates under those names here.
+1. In `module/module.json`, raise `version` and change the version in the `download` address to match: `https://github.com/OnlyWorlds/foundry-converter/releases/download/module-v<version>/onlyworlds.zip`. Change both together; a test checks that they agree.
+2. Run `npm run build:module-zip`. It writes `onlyworlds.zip` at the repository root, with `module.json` at the zip's root and the module's `src/` and `lib/` beside it. The zip holds the repository's own bytes: `.gitattributes` checks text files out with LF on every machine, and the script refuses a working tree whose files hold Windows line endings (a checkout made before that file existed: check the files out again, then rerun).
+3. Create a release tagged `module-v<version>` and attach two files: `module/module.json` under the name `onlyworlds.json`, and `onlyworlds.zip`. Never attach a file named `module.json` or `module.zip` to a release of this repository: a world module built by the converter with no `--repo-url` looks for its updates under those names here.
 
-Users install from `https://github.com/OnlyWorlds/foundry-converter/releases/latest/download/onlyworlds-export.json`, which serves that file from the repository's newest release. So any release of this repository that does not carry those two files is created with `--latest=false` (`gh release create <tag> --latest=false`), or that address stops answering.
+Users install from `https://github.com/OnlyWorlds/foundry-converter/releases/latest/download/onlyworlds.json`, which serves that file from the repository's newest release. So any release of this repository that does not carry those two files is created with `--latest=false` (`gh release create <tag> --latest=false`), or that address stops answering.
+
+### The old id
+
+Until 0.1.0 the module only exported: its id was `onlyworlds-export`, its tag `export-v0.1.0`, its files `onlyworlds-export.json` and `.zip`. To Foundry the new id is another module, so an installed 0.1.0 is not updated to this one: people install the new address and remove the old module. Its latest address stops answering once a newer release is the latest; the pinned files of `export-v0.1.0` stay.
+
+What the old module kept in a game: the value its element ids come from is read under the old id and carried over at the next export, so the ids stay the same. The choices of folders are not carried over; they are made again.

@@ -19,9 +19,8 @@
 import { mkdirSync, writeFileSync, rmSync, existsSync, readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { journalId, pageId } from "./ids.js";
-import { readWorldFolder, typeLabel, typePlural } from "./folder.js";
-import { buildPageHtml } from "./html.js";
+import { readWorldFolder } from "./folder.js";
+import { buildJournals } from "../module/src/convert/journals.js";
 
 /**
  * Distribution defaults for the emitted manifest (R1/R2).
@@ -81,56 +80,8 @@ export function buildModule({ world, types, byId }, moduleId, opts = {}) {
   const author = opts.author || DEFAULT_AUTHOR;
   const license = opts.license || DEFAULT_LICENSE;
 
-  // Resolver: OW uuid → { packRef, journalId, pageId, name } for @UUID enricher refs.
-  // packRef makes emitted links ABSOLUTE (Compendium.<moduleId>.lore....) — required
-  // for cross-document navigation inside a compendium (bare uuids resolve against
-  // the world collection and dead-end).
-  const resolve = (uuid) => {
-    const hit = byId.get(uuid);
-    if (!hit) return null;
-    return {
-      packRef: `${moduleId}.lore`,
-      journalId: journalId(worldId, hit.type),
-      pageId: pageId(uuid),
-      name: hit.element.name || "Unnamed",
-    };
-  };
-
-  const journals = [];
-  for (const { type, elements } of types) {
-    const jid = journalId(worldId, type);
-    const label = typeLabel(type);
-    const title = typePlural(label);
-
-    const pages = elements.map((el, i) => ({
-      _id: pageId(el.id || `${type}:${el.name}:${i}`),
-      // foundryvtt-cli requires an explicit _key on EVERY doc incl. embedded
-      // pages; docs without one are silently skipped at compile (verified
-      // against cli source: package.mjs `if (!doc._key) continue`).
-      _key: `!journal.pages!${jid}.${pageId(el.id || `${type}:${el.name}:${i}`)}`,
-      name: el.name || "Unnamed",
-      type: "text",
-      title: { show: true, level: 1 },
-      text: {
-        format: 1, // CONST.JOURNAL_ENTRY_PAGE_FORMATS.HTML
-        content: buildPageHtml(el, resolve),
-      },
-      sort: (i + 1) * 100000,
-      ownership: { default: -1 },
-      flags: { "ow-foundry": { uuid: el.id || null, type } },
-    }));
-
-    const doc = {
-      _id: jid,
-      _key: `!journal!${jid}`,
-      name: title,
-      pages,
-      sort: 0,
-      ownership: { default: 0 },
-      flags: { "ow-foundry": { type, world: worldName } },
-    };
-    journals.push({ filename: `${slugify(title) || type}.json`, doc });
-  }
+  const journals = buildJournals({ world, types, byId }, { worldId, packRef: `${moduleId}.lore` })
+    .map(({ type, title, doc }) => ({ filename: `${slugify(title) || type}.json`, doc }));
 
   const manifest = {
     id: moduleId,

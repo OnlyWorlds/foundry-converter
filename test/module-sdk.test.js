@@ -5,17 +5,17 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { unzipSync, strFromU8 } from "fflate";
-import * as sdk from "../export-module/lib/ow-sdk.js";
-import { parse, toMarkdown, takeSecrets } from "../export-module/src/export/html.js";
+import * as sdk from "../module/lib/ow-sdk.js";
+import { parse, toMarkdown, takeSecrets } from "../module/src/export/html.js";
 
-test("the bundle is @onlyworlds/sdk 4.260.0 and exports what the module imports", () => {
-  assert.equal(sdk.SDK_VERSION, "4.260.0");
-  for (const name of ["writeWorldFile", "worldFolderFiles", "htmlToMarkdown", "parseHtml", "htmlTreeToMarkdown", "escapeLinkLabel", "ELEMENT_TYPES"]) {
+test("the bundle is @onlyworlds/sdk 4.270.2 and exports what the module imports", () => {
+  assert.equal(sdk.SDK_VERSION, "4.270.2");
+  for (const name of ["readWorldFile", "writeWorldFile", "worldFolderFiles", "htmlToMarkdown", "parseHtml", "htmlTreeToMarkdown", "escapeLinkLabel", "ELEMENT_TYPES"]) {
     assert.ok(name in sdk, name);
   }
   assert.equal(sdk.ELEMENT_TYPES.length, 22);
-  const head = readFileSync(new URL("../export-module/lib/ow-sdk.js", import.meta.url), "utf8").slice(0, 200);
-  assert.match(head, /@onlyworlds\/sdk 4\.260\.0/);
+  const head = readFileSync(new URL("../module/lib/ow-sdk.js", import.meta.url), "utf8").slice(0, 200);
+  assert.match(head, /@onlyworlds\/sdk 4\.270\.2/);
 });
 
 test("writeWorldFile writes both files from the bundle; includeHidden:false leaves the hidden out", () => {

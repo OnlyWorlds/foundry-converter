@@ -9,7 +9,6 @@
  * shipped, distributable form is the compiled LevelDB pack.
  *
  * Usage:
- *   npm run pack -- --module <module-dir>
  *   node scripts/pack.js --module <module-dir>
  *
  * If @foundryvtt/foundryvtt-cli is not installed, this prints install guidance
@@ -29,7 +28,7 @@ function parseArgs(argv) {
 
 const args = parseArgs(process.argv.slice(2));
 if (!args.module) {
-  console.error("Usage: npm run pack -- --module <module-dir>");
+  console.error("Usage: node scripts/pack.js --module <module-dir>");
   process.exit(1);
 }
 
@@ -50,7 +49,7 @@ try {
     "@foundryvtt/foundryvtt-cli is not installed.\n" +
       "Install it as a dev dependency, then re-run:\n" +
       "  npm install --save-dev @foundryvtt/foundryvtt-cli\n" +
-      "  npm run pack -- --module " +
+      "  node scripts/pack.js --module " +
       args.module
   );
   process.exit(2);

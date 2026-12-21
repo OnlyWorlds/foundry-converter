@@ -3,6 +3,7 @@
 // every listener must be wired in DialogV2.wait's render callback, on dialog.element.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { normalizeHtml } from "./export-fixtures/normalize.js";
 
 /** A stub element: records attributes and listeners, answers queries from a table. */
 function stubElement(tag = "div") {
@@ -18,21 +19,21 @@ function stubElement(tag = "div") {
   return el;
 }
 
-function stubFoundry(waits) {
-  const settings = new Map([["onlyworlds-export.salt", ""], ["onlyworlds-export.folderChoices", {}]]);
+function stubFoundry(waits, { oldSalt = "", answer = "cancel" } = {}) {
+  const settings = new Map([["onlyworlds.salt", ""], ["onlyworlds.folderChoices", {}], ["onlyworlds-export.salt", oldSalt]]);
   globalThis.Hooks = { once() {}, on() {} };
   globalThis.document = { createElement: (t) => stubElement(t) };
   globalThis.HTMLElement = class {};
   globalThis.ui = { notifications: { info() {}, warn() {}, error() {} } };
   globalThis.foundry = {
-    applications: { api: { DialogV2: { wait: async (config) => { waits.push(config); return "cancel"; } } } },
+    applications: { api: { DialogV2: { wait: async (config) => { waits.push(config); return answer; } } } },
     utils: { saveDataToFile() {} },
   };
   const doc = (o) => ({ ...o, toObject: () => ({ ...o }) });
   globalThis.game = {
     user: { isGM: true },
     world: { title: "Stub World" }, system: { id: "dnd5e" },
-    modules: new Map([["onlyworlds-export", { version: "0.1.0" }]]),
+    modules: new Map([["onlyworlds", { version: "0.2.0" }]]),
     settings: { get: (m, k) => settings.get(`${m}.${k}`), set: async (m, k, v) => settings.set(`${m}.${k}`, v), register() {} },
     packs: { contents: [] },
     users: { contents: [{ id: "gm00000000000001", name: "GM", role: 4 }, { id: "kit0000000000001", name: "Kit", role: 1 }] },
@@ -40,14 +41,15 @@ function stubFoundry(waits) {
     journal: { contents: [doc({ _id: "j000000000000001", name: "Kit's notes", folder: null, ownership: { default: 0, kit0000000000001: 3 }, pages: [], flags: {}, _stats: {} })] },
     actors: { contents: [] },
   };
-  return () => { for (const k of ["Hooks", "document", "HTMLElement", "ui", "foundry", "game"]) delete globalThis[k]; };
+  globalThis.settingsOfTheTry = settings;
+  return () => { for (const k of ["Hooks", "document", "HTMLElement", "ui", "foundry", "game", "settingsOfTheTry"]) delete globalThis[k]; };
 }
 
 test("the dialog's content root has no attribute and no listener; everything is wired in render", async () => {
   const waits = [];
   const restore = stubFoundry(waits);
   try {
-    const { openExport } = await import("../export-module/src/glue.js");
+    const { openExport } = await import("../module/src/glue.js");
     await openExport();
     assert.equal(waits.length, 1);
     const config = waits[0];
@@ -66,6 +68,21 @@ test("the dialog's content root has no attribute and no listener; everything is 
     assert.match(config.content.innerHTML, /Player characters visible/);
     assert.match(config.content.innerHTML, /whole biography and (their )?numbers/i);
   } finally {
+    restore();
+  }
+});
+
+test("a game the old module exported from keeps its salt, so a second export gives the same ids", async () => {
+  const waits = [];
+  const restore = stubFoundry(waits, { oldSalt: "0123456789abcdef0123456789abcdef", answer: "export" });
+  try {
+    globalThis.DOMParser = class { parseFromString(html) { return { body: { innerHTML: normalizeHtml(html) } }; } };
+    const { openExport } = await import("../module/src/glue.js");
+    await openExport();
+    assert.equal(waits.length, 2, "the choices, then the two files");
+    assert.equal(globalThis.settingsOfTheTry.get("onlyworlds.salt"), "0123456789abcdef0123456789abcdef");
+  } finally {
+    delete globalThis.DOMParser;
     restore();
   }
 });

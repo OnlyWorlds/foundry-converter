@@ -1,17 +1,22 @@
 /**
- * OnlyWorlds Export: the only code that touches Foundry (game, ui, settings, the dialog,
- * saveDataToFile). Everything that decides what reaches a file is in ./export/, pure
- * functions over plain data, tested under node on fixtures.
+ * OnlyWorlds: the module's settings and its two buttons, and the export. This file and
+ * ./import-glue.js are the only code that touches Foundry (game, ui, settings, the dialogs,
+ * saveDataToFile). Everything that decides what reaches a file is in ./export/, and what an
+ * import writes in ./import/ and ./convert/: pure functions over plain data, tested under
+ * node on fixtures.
  *
- * Its only writes in Foundry are two world settings of its own: the salt the ids are
- * derived from (made at the first export) and the GM's folder choices.
+ * The export's only writes in Foundry are two world settings of its own: the salt the ids
+ * are derived from (made at the first export) and the GM's folder choices.
  */
 import { buildExport } from "./export/build.js";
 import { writeBoth, checkFiles } from "./export/write.js";
 import { newSalt } from "./export/ids.js";
 import { folderRows, initialChoices, JOURNAL_TYPES, ACTOR_TYPES, IMPORTED } from "./export/folders.js";
+import { openImport } from "./import-glue.js";
 
-const MODULE = "onlyworlds-export";
+const MODULE = "onlyworlds";
+/** This module's id up to 0.1.0, when it only exported: a game it exported from keeps its salt, so its ids. */
+const OLD_MODULE = "onlyworlds-export";
 
 /**
  * Every HTML string the build reads is first parsed and serialized by the browser itself,
@@ -24,28 +29,46 @@ const KINDS = ["JournalEntry", "Actor"];
 Hooks.once("init", () => {
   game.settings.register(MODULE, "salt", { scope: "world", config: false, type: String, default: "" });
   game.settings.register(MODULE, "folderChoices", { scope: "world", config: false, type: Object, default: {} });
+  game.settings.register(OLD_MODULE, "salt", { scope: "world", config: false, type: String, default: "" });
 });
 
-// The button, in the Journal sidebar's header, for a GM only. A player's client renders
-// nothing and runs nothing of the export.
+/** One of the two buttons. It stays off until its dialog is up: a big game takes seconds to read. */
+function makeButton({ name, icon, label, tooltip, open, failed }) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = `${MODULE}-${name}`;
+  button.dataset.tooltip = tooltip;
+  button.innerHTML = `<i class="fa-solid ${icon}" inert></i> <span>${label}</span>`;
+  button.addEventListener("click", () => {
+    button.disabled = true;
+    open(() => { button.disabled = false; }).catch((err) => {
+      console.error(`${MODULE} |`, err);
+      ui.notifications.error(`${failed}: ${err.message}`);
+    }).finally(() => { button.disabled = false; });
+  });
+  return button;
+}
+
+// The two buttons, in a row of their own in the Journal sidebar's header, for a GM only. A
+// player's client renders nothing and runs nothing of the module.
 Hooks.on("renderJournalDirectory", (app, html) => {
   if (!game.user?.isGM) return;
   const root = html instanceof HTMLElement ? html : html?.[0];
   const actions = root?.querySelector(".header-actions");
-  if (!actions || actions.querySelector(`.${MODULE}`)) return;
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = MODULE;
-  button.innerHTML = `<i class="fa-solid fa-file-export" inert></i> <span>OnlyWorlds export</span>`;
-  button.addEventListener("click", () => {
-    // Reading every compendium's index takes seconds on a big game system: the button says so.
-    button.disabled = true;
-    openExport(() => { button.disabled = false; }).catch((err) => {
-      console.error(`${MODULE} |`, err);
-      ui.notifications.error(`OnlyWorlds export failed: ${err.message}`);
-    }).finally(() => { button.disabled = false; });
-  });
-  actions.append(button);
+  if (!actions || root.querySelector(`.${MODULE}-row`)) return;
+  const row = document.createElement("div");
+  row.className = `header-actions action-buttons flexrow ${MODULE}-row`;
+  row.append(
+    makeButton({
+      name: "import", icon: "fa-file-import", label: "Import OnlyWorlds", failed: "OnlyWorlds import failed", open: openImport,
+      tooltip: "Bring in an OnlyWorlds world file as a compendium of linked journals",
+    }),
+    makeButton({
+      name: "export", icon: "fa-file-export", label: "Export OnlyWorlds", failed: "OnlyWorlds export failed", open: openExport,
+      tooltip: "Save your journals and actors as an OnlyWorlds world file",
+    }),
+  );
+  actions.after(row);
 });
 
 /** An actor as plain data: toObject(), plus its prepared level and hit points (dnd5e computes them, it does not store them). */
@@ -140,7 +163,8 @@ function countsHtml(summary) {
 
 export async function openExport(onReady = () => {}) {
   const data = await gather();
-  let salt = game.settings.get(MODULE, "salt");
+  const kept = game.settings.get(MODULE, "salt");
+  let salt = kept || game.settings.get(OLD_MODULE, "salt");
   const rows = folderRows(data);
   const saved = game.settings.get(MODULE, "folderChoices") ?? {};
   const choices = { ...initialChoices(rows), ...saved };
@@ -213,10 +237,8 @@ export async function openExport(onReady = () => {}) {
   if (go !== "export") return;
 
   // The export's only writes: the salt, made once, and the folder choices.
-  if (!salt) {
-    salt = newSalt();
-    await game.settings.set(MODULE, "salt", salt);
-  }
+  salt ||= newSalt();
+  if (salt !== kept) await game.settings.set(MODULE, "salt", salt);
   await game.settings.set(MODULE, "folderChoices", choices);
   await loadChosenPacks(data, choices);
   const result = buildExport({
