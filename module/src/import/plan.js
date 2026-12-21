@@ -1,57 +1,53 @@
 /**
  * What an import will do, decided before anything is written: which pages are new, changed,
- * gone and unchanged, against the compendium as it stands. Pure functions over plain data.
+ * unchanged and not in the file, against the compendium as it stands. Pure functions over plain data.
  *
  * Changed or not is told by a digest of the page as this module built it, kept in the page's
  * own flag, never by comparing the page's text: the server rewrites HTML as it stores it.
  */
 import { buildJournals } from "../convert/journals.js";
-import { journalId, pageId, sha256Hex } from "../convert/ids.js";
+import { sha256Hex } from "../convert/ids.js";
 
 const FLAG = "ow-foundry";
 /** The room the converter leaves between two pages. */
 const STEP = 100000;
 
-/** The journals of a world for a compendium, each page with its digest in its flag. */
+/**
+ * The journals of a world for a compendium. Each journal and page carries its own id in its
+ * flag, and each page the digest of what was built and whether its element is marked hidden.
+ */
 export function buildWorld(folder, worldId, packRef) {
   return buildJournals(folder, { worldId, packRef }).map(({ doc }) => {
     const { _key, pages, ...journal } = doc;
     return {
       ...journal,
-      pages: pages.map(({ _key: _pageKey, ...page }) => ({
-        ...page,
-        name: String(page.name),
-        flags: { [FLAG]: { ...page.flags[FLAG], digest: sha256Hex(JSON.stringify([String(page.name), page.text.content]), 32) } },
-      })),
+      flags: { [FLAG]: { ...journal.flags[FLAG], id: journal._id } },
+      pages: pages.map(({ _key: _pageKey, ...page }) => {
+        const name = String(page.name);
+        const hidden = !!page.flags[FLAG].hidden;
+        const digest = sha256Hex(JSON.stringify([name, page.text.content, hidden]), 32);
+        return { ...page, name, flags: { [FLAG]: { ...page.flags[FLAG], id: page._id, hidden, digest } } };
+      }),
     };
   });
 }
 
+/** Whether this module made the journal or page: a copy the GM made carries the flag too, under an id of its own. */
+const isOurs = (doc) => !!doc._id && doc.flags?.[FLAG]?.id === doc._id;
+
 /**
- * With a file left out, the pages that link to its element must not lose their links: an
- * element the file does not give, and the compendium has a page for, still resolves to it.
+ * The world with the elements the compendium has a page for and the file does not hold. Their
+ * pages stay, so a link to one of them must still lead there.
  */
 export function withKnown(folder, existing) {
   const byId = new Map(folder.byId);
-  for (const journal of existing) {
-    for (const page of journal.pages.filter(isOurPage)) {
+  for (const journal of existing.filter(isOurs)) {
+    for (const page of journal.pages.filter(isOurs)) {
       const { uuid, type } = page.flags[FLAG];
       if (uuid && !byId.has(uuid)) byId.set(uuid, { type, element: { id: uuid, name: page.name } });
     }
   }
   return { ...folder, byId };
-}
-
-/** Whether this module made the page: a page the GM copied carries the flag too, under an id of its own. */
-function isOurPage(page) {
-  const flag = page.flags?.[FLAG];
-  return !!flag?.digest && (!flag.uuid || pageId(flag.uuid) === page._id);
-}
-
-/** Whether this module made the journal, by the same test. */
-function isOurJournal(journal, worldId) {
-  const type = journal.flags?.[FLAG]?.type;
-  return typeof type === "string" && journalId(worldId, type) === journal._id;
 }
 
 /**
@@ -75,25 +71,36 @@ function placePages(order) {
 
 /**
  * built: buildWorld's journals. existing: the compendium's journals as plain data,
- * [{ _id, flags, pages: [{ _id, name, sort, flags }] }]. keepAll: remove nothing.
+ * [{ _id, flags, pages: [{ _id, name, sort, flags }] }].
+ *
+ * A page whose element is not in the file stays unless `remove` is set: the file may hold only a
+ * part of the world, and nothing in it says so. An element the file holds under another type is
+ * there: its page moves to that type's journal, and counts as changed.
  *
  * Returns { counts, create, add, update, remove, removeJournals }:
+ *   counts          new, changed, unchanged, missing (not in the file), gone (of those, removed
+ *                   by this plan), own (the GM's), hiddenIn (hidden pages this plan writes),
+ *                   hidden (hidden pages in the compendium after it)
  *   create          journals to make, with their pages
  *   add             [{ journalId, pages }]
  *   update          [{ journalId, updates }]
  *   remove          [{ journalId, ids }]
  *   removeJournals  [id], journals whose every page goes
  */
-export function planImport(built, existing, worldId, { keepAll = false } = {}) {
-  const counts = { new: 0, changed: 0, gone: 0, unchanged: 0, own: 0, kept: 0 };
+export function planImport(built, existing, { remove = false } = {}) {
+  const counts = { new: 0, changed: 0, unchanged: 0, missing: 0, gone: 0, own: 0, hiddenIn: 0, hidden: 0 };
   const plan = { counts, create: [], add: [], update: [], remove: [], removeJournals: [] };
   const byId = new Map(existing.map((j) => [j._id, j]));
+  const isHiddenPage = (page) => page.flags[FLAG].hidden === true;
+  const writes = (page) => { if (isHiddenPage(page)) counts.hiddenIn++; };
 
   for (const journal of built) {
+    counts.hidden += journal.pages.filter(isHiddenPage).length;
     const there = byId.get(journal._id);
     if (!there) {
       plan.create.push(journal);
       counts.new += journal.pages.length;
+      journal.pages.forEach(writes);
       continue;
     }
     const pagesThere = new Map(there.pages.map((p) => [p._id, p]));
@@ -105,8 +112,9 @@ export function planImport(built, existing, worldId, { keepAll = false } = {}) {
       if (!old) {
         const placed = { ...page };
         add.push(placed);
+        writes(page);
         order.push({ page: placed, at: null });
-      } else if (!isOurPage(old)) {
+      } else if (!isOurs(old)) {
         continue; // The GM's own, counted below.
       } else if (old.flags[FLAG].digest === page.flags[FLAG].digest) {
         counts.unchanged++;
@@ -114,6 +122,7 @@ export function planImport(built, existing, worldId, { keepAll = false } = {}) {
       } else {
         const next = { _id: page._id, name: page.name, text: page.text, flags: page.flags };
         update.push(next);
+        writes(page);
         order.push(old.name === page.name ? { page: next, at: old.sort } : { page: next, at: null });
       }
     }
@@ -125,20 +134,27 @@ export function planImport(built, existing, worldId, { keepAll = false } = {}) {
   }
 
   const builtPages = new Map(built.map((j) => [j._id, new Set(j.pages.map((p) => p._id))]));
+  const inFile = new Set(built.flatMap((j) => j.pages.map((p) => p._id)));
   for (const journal of existing) {
-    if (!isOurJournal(journal, worldId)) {
+    if (!isOurs(journal)) {
       counts.own += Math.max(1, journal.pages.length);
       continue;
     }
     const wanted = builtPages.get(journal._id) ?? new Set();
-    const ours = journal.pages.filter(isOurPage);
+    const ours = journal.pages.filter(isOurs);
     const own = journal.pages.length - ours.length;
-    const gone = ours.filter((p) => !wanted.has(p._id)).map((p) => p._id);
     counts.own += own;
-    if (keepAll) { counts.kept += gone.length; continue; }
-    counts.gone += gone.length;
-    if (!builtPages.has(journal._id) && !own) plan.removeJournals.push(journal._id);
-    else if (gone.length) plan.remove.push({ journalId: journal._id, ids: gone });
+    const moved = ours.filter((p) => !wanted.has(p._id) && inFile.has(p._id));
+    const missing = ours.filter((p) => !inFile.has(p._id));
+    counts.new -= moved.length;
+    counts.changed += moved.length;
+    counts.missing += missing.length;
+    if (remove) counts.gone += missing.length;
+    else counts.hidden += missing.filter(isHiddenPage).length;
+    const ids = [...moved, ...(remove ? missing : [])].map((p) => p._id);
+    const empties = !builtPages.has(journal._id) && !own && ids.length === ours.length;
+    if (empties && (ids.length || remove)) plan.removeJournals.push(journal._id);
+    else if (ids.length) plan.remove.push({ journalId: journal._id, ids });
   }
   return plan;
 }

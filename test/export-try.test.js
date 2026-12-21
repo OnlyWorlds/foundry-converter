@@ -86,3 +86,21 @@ test("an entry players cannot open, with one page opened to them, crosses under 
   assert.ok(open.players.includes('"name": "Open entry"'));
   assert.equal(open.summary.hiddenElements, 0);
 });
+
+test("a page its author marked hidden stays out of the players' file, also when players can open it", () => {
+  const flag = (n, hidden) => ({ "ow-foundry": { uuid: `0190a000-0000-7000-8000-00000000000${n}`, type: "character", hidden } });
+  const made = pack("world.onlyworlds-x", "Tidelands", true, { folders: [], documents: [entry(91, "Characters", "", { flags: { "ow-foundry": { type: "character" } } })] });
+  const page = made.documents[0].pages[0];
+  made.documents[0].pages = [
+    { ...page, _id: "p000000000000001", name: "Ana", text: { content: "<p>SHOWN</p>", format: 1 }, flags: flag(1, false) },
+    { ...page, _id: "p000000000000002", name: "GM_NAME", text: { content: "<p>GM_TEXT</p>", format: 1 }, flags: flag(2, true) },
+  ];
+  const note = entry(1, "Notes", "<p>See @UUID[Compendium.world.onlyworlds-x.JournalEntry.j000000000000091.JournalEntryPage.p000000000000002].</p>");
+  // The same page in a journal of the GM's own keeps the mark.
+  const dragged = { ...entry(2, "Dragged", ""), pages: [made.documents[0].pages[1]] };
+  const { players, gm, summary } = run([note, dragged], { packs: [made], choices: { "root:JournalEntry": "narrative", "pack:world.onlyworlds-x": IMPORTED } });
+  assert.ok(players.includes("SHOWN"));
+  assert.ok(!players.includes("GM_TEXT") && !players.includes("GM_NAME"), players);
+  assert.ok(gm.includes("GM_TEXT") && gm.includes("0190a000-0000-7000-8000-000000000002"));
+  assert.equal(summary.hiddenElements, 2);
+});

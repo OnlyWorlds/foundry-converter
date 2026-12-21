@@ -10,7 +10,7 @@ import { zipSync, strToU8 } from "fflate";
 import { writeWorldFile } from "../module/lib/ow-sdk.js";
 import { readWorld, packName, RefusedFile } from "../module/src/import/read.js";
 import { buildWorld, planImport, withKnown, hasWork, chunks } from "../module/src/import/plan.js";
-import { sha256Hex, pageId, journalId } from "../module/src/convert/ids.js";
+import { sha256Hex, pageId, journalId, foundryId } from "../module/src/convert/ids.js";
 import { buildPageHtml } from "../module/src/convert/html.js";
 import { readWorldFolder } from "../src/folder.js";
 import { buildModule } from "../src/module.js";
@@ -37,7 +37,11 @@ function after(plan, existing = []) {
   const at = (jid) => out.find((j) => j._id === jid);
   out.push(...structuredClone(plan.create));
   for (const { journalId: j, pages } of plan.add) at(j).pages.push(...structuredClone(pages));
-  for (const { journalId: j, updates } of plan.update) for (const u of updates) Object.assign(at(j).pages.find((p) => p._id === u._id), structuredClone(u));
+  for (const { journalId: j, updates } of plan.update) for (const u of updates) {
+    const page = at(j).pages.find((p) => p._id === u._id);
+    const flags = { "ow-foundry": { ...page.flags["ow-foundry"], ...u.flags["ow-foundry"] } }; // Foundry merges flags
+    Object.assign(page, structuredClone(u), { flags });
+  }
   for (const { journalId: j, ids } of plan.remove) at(j).pages = at(j).pages.filter((p) => !ids.includes(p._id));
   return out;
 }
@@ -77,7 +81,7 @@ test("a refused file says what is wrong and what to do, in a sentence without a 
   const cases = [
     ["not a zip", strToU8("just words"), /not a world file/],
     ["cut short", whole.subarray(0, whole.length - 30), /damaged/],
-    ["the site's JSON download", strToU8('\ufeff{\n  "format": "onlyworlds-world-export", "elements": {}}'), /download the \.owworld file/],
+    ["the site's JSON download", strToU8('\ufeff{\n  "format": "onlyworlds-world-export", "elements": {}}'), /Download world file.*Access.*Atlas.*Download the whole world/],
     ["empty", new Uint8Array(0), /not a world file/],
     ["a zip that is no world", zipSync({ "photos/a.txt": strToU8("x") }), /no OnlyWorlds world/],
     ["two worlds", zipSync({ "a/world.json": strToU8(`{"id":"${WID}"}`), "b/world.json": strToU8(`{"id":"${id(1)}"}`) }), /more than one world/],
@@ -106,48 +110,121 @@ test("an element file that cannot be read is left out and named; the rest comes 
   assert.equal(w.folder.byId.get(id(1)).element.name, "A", "of two files with one id the first is read");
 });
 
+test("an id that is not text, or none, is no id: the file is named and left out", () => {
+  const w = readWorld(file({ character: [{ id: "5", name: "Text" }, { id: 5, name: "Number" }, { id: { a: 1 }, name: "Object" }, { name: "None" }, { id: " ", name: "Blank" }] }));
+  assert.equal(w.count, 1);
+  assert.deepEqual(w.unread, [1, 2, 3, 4].map((n) => `elements/character/${n}.json`));
+  assert.equal(w.folder.byId.get("5").element.name, "Text");
+});
+
 test("a blank or missing name, and a name that is no text, still make a page Foundry takes", () => {
   const [j] = built(file({ character: [el(1, "   "), el(2, undefined), el(3, 7)] }));
   assert.deepEqual(j.pages.map((p) => p.name).sort(), ["7", "Unnamed", "Unnamed"]);
 });
 
-test("hidden elements are counted, for the sentence on who can read them", () => {
-  assert.equal(readWorld(file({ character: [el(1, "A", { hidden: true }), el(2, "B", { hidden: false }), el(3, "C")] })).hidden, 1);
+test("a journal is the GM's to open, and a page shows its title", () => {
+  const [j] = built(file({ character: [el(1, "A")] }));
+  assert.deepEqual(j.ownership, { default: 0 });
+  assert.deepEqual(j.pages[0].ownership, { default: -1 });
+  assert.deepEqual(j.pages[0].title, { show: true, level: 1 });
 });
 
-test("the plan: new, changed, gone, unchanged; a second run of the same file writes nothing", () => {
-  const first = built(file({ character: [el(1, "Ana"), el(2, "Bo", { friends: [id(3)] }), el(3, "Cy"), el(4, "Di")], location: [{ id: id(5), name: "Quay" }] }));
-  const made = planImport(first, [], WID);
-  assert.deepEqual(made.counts, { new: 5, changed: 0, gone: 0, unchanged: 0, own: 0, kept: 0 });
+/** Plan a file against a compendium as the module does: with the pages it does not hold left, or removed. */
+function planOf(bytes, there, remove = false) {
+  const w = readWorld(bytes);
+  return planImport(buildWorld(remove ? w.folder : withKnown(w.folder, there), w.worldId, PACK), there, { remove });
+}
+const flagOf = (journals, n) => journals.flatMap((j) => j.pages).find((p) => p._id === pageId(id(n))).flags["ow-foundry"];
+
+test("the hidden mark stays with the page, and a mark that changes rewrites it", () => {
+  const open = file({ character: [el(1, "A"), el(2, "B", { hidden: false })] });
+  const shut = file({ character: [el(1, "A", { hidden: true }), el(2, "B", { hidden: false })] });
+  const there = after(planOf(open, []));
+  assert.deepEqual([flagOf(there, 1).hidden, flagOf(there, 2).hidden], [false, false]);
+  const plan = planOf(shut, there);
+  assert.deepEqual([plan.counts.changed, plan.counts.hiddenIn, plan.counts.hidden], [1, 1, 1]);
+  const now = after(plan, there);
+  assert.equal(flagOf(now, 1).hidden, true);
+  const back = planOf(open, now);
+  assert.deepEqual([back.counts.changed, back.counts.hiddenIn, back.counts.hidden], [1, 0, 0]);
+  assert.equal(flagOf(after(back, now), 1).hidden, false, "Foundry merges a flag, so the mark is written off, not left out");
+  // The digest holds the mark itself, whatever the page's text says of it.
+  const digest = (more) => built(file({ character: [el(1, "A", more)] }))[0].pages[0].flags["ow-foundry"].digest;
+  assert.notEqual(digest({ hidden: "" }), digest({}), "a mark the page's text does not show");
+});
+
+test("the plan: new, changed, unchanged; a second run of the same file writes nothing", () => {
+  const first = file({ character: [el(1, "Ana"), el(2, "Bo", { friends: [id(3)] }), el(3, "Cy"), el(4, "Di")], location: [{ id: id(5), name: "Quay" }] });
+  const made = planOf(first, []);
+  assert.deepEqual(made.counts, { new: 5, changed: 0, unchanged: 0, missing: 0, gone: 0, own: 0, hiddenIn: 0, hidden: 0 });
   assert.equal(made.create.length, 2);
   const there = after(made);
-  const again = planImport(first, there, WID);
+  const again = planOf(first, there);
   assert.equal(again.counts.unchanged, 5);
   assert.equal(hasWork(again), false);
 
-  // Ana edited, Cy renamed (Bo links to Cy, so Bo's page changes too), Di gone, Abe new, Quay gone with its type.
-  const second = built(file({ character: [el(1, "Ana", { description: "older" }), el(2, "Bo", { friends: [id(3)] }), el(3, "Zed"), el(6, "Abe")] }));
-  const plan = planImport(second, there, WID);
-  assert.deepEqual(plan.counts, { new: 1, changed: 3, gone: 2, unchanged: 0, own: 0, kept: 0 });
+  // Ana edited, Cy renamed (Bo links to Cy, so Bo's page changes too), Abe new; Di and Quay are not in the file.
+  const second = file({ character: [el(1, "Ana", { description: "older" }), el(2, "Bo", { friends: [id(3)] }), el(3, "Zed"), el(6, "Abe")] });
+  const plan = planOf(second, there, true);
+  assert.deepEqual(plan.counts, { new: 1, changed: 3, unchanged: 0, missing: 2, gone: 2, own: 0, hiddenIn: 0, hidden: 0 });
   assert.deepEqual(plan.remove, [{ journalId: journalId(WID, "character"), ids: [pageId(id(4))] }]);
   assert.deepEqual(plan.removeJournals, [journalId(WID, "location")]);
   assert.equal(plan.update[0].updates.every((u) => !("ownership" in u)), true, "who can see a page is never rewritten");
   const now = after(plan, there);
   assert.equal(now.length, 1);
   assert.deepEqual(names(now[0]), ["Abe", "Ana", "Bo", "Zed"]);
-  assert.equal(hasWork(planImport(second, now, WID)), false);
+  assert.equal(hasWork(planOf(second, now)), false);
+});
+
+test("what is not in the file stays unless it is asked to go, and links to it keep working", () => {
+  const whole = file({ character: [el(1, "A", { friends: [id(2)] }), el(2, "B", { hidden: true }), el(3, "C")], location: [{ id: id(5), name: "Quay" }] });
+  const part = file({ character: [el(1, "A", { friends: [id(2)] }), el(3, "C")] });
+  const there = after(planOf(whole, []));
+  const left = planOf(part, there);
+  assert.equal(hasWork(left), false, "nothing to do: A's page still links to B's");
+  assert.deepEqual([left.counts.missing, left.counts.gone, left.counts.unchanged, left.counts.hidden], [2, 0, 2, 1]);
+  const gone = planOf(part, there, true);
+  assert.deepEqual([gone.counts.missing, gone.counts.gone, gone.counts.changed, gone.counts.unchanged, gone.counts.hidden], [2, 2, 1, 1, 0]);
+  assert.match(after(gone, there)[0].pages[0].text.content, /\(unlinked: 00000002\)/);
+});
+
+test("a link leads to a page of ours, not to one that is only in the GM's copy of a journal", () => {
+  const there = after(planOf(file({ character: [el(1, "A", { friends: [id(5)] })], location: [{ id: id(5), name: "Quay" }] }), []));
+  const places = there.find((j) => j._id === journalId(WID, "location"));
+  places._id = "dddddddddddddddd"; // the GM keeps a copy, and has deleted ours
+  const now = after(planOf(file({ character: [el(1, "A", { friends: [id(5)] })] }), there), there);
+  assert.match(now[0].pages[0].text.content, /\(unlinked: 00000005\)/);
+});
+
+test("the file's own word for an element wins over the page the compendium has", () => {
+  const there = after(planOf(file({ character: [el(1, "A", { friends: [id(2)] }), el(2, "Old name")] }), []));
+  const now = after(planOf(file({ character: [el(1, "A", { friends: [id(2)] }), el(2, "New name")] }), there), there);
+  assert.match(now[0].pages.find((p) => p.name === "A").text.content, /\{New name\}/);
+});
+
+test("an element that changed its type moves: one page, in its new journal, without a tick", () => {
+  const there = after(planOf(file({ character: [el(1, "A", { friends: [id(2)] }), el(2, "Sword")] }), []));
+  const second = file({ character: [el(1, "A", { friends: [id(2)] })], object: [el(2, "Sword")] });
+  const plan = planOf(second, there);
+  assert.deepEqual([plan.counts.new, plan.counts.changed, plan.counts.missing, plan.counts.gone], [0, 2, 0, 0]);
+  const now = after(plan, there);
+  assert.deepEqual(now.map((j) => names(j)), [["A"], ["Sword"]]);
+  assert.equal(hasWork(planOf(second, now)), false);
+  // The only page of its type: the journal goes with it.
+  const third = file({ location: [el(1, "A", { friends: [id(2)] })], object: [el(2, "Sword")] });
+  assert.deepEqual(after(planOf(third, now), now).map((j) => j.name).sort(), ["Locations", "Objects"]);
 });
 
 test("a new page takes a place between its neighbours, and no unchanged page is written for it", () => {
-  const there = after(planImport(built(file({ character: [el(1, "A"), el(2, "M"), el(3, "Z")] })), [], WID));
-  const plan = planImport(built(file({ character: [el(1, "A"), el(4, "B"), el(5, "C"), el(2, "M"), el(6, "ZZ"), el(3, "Z")] })), there, WID);
+  const there = after(planOf(file({ character: [el(1, "A"), el(2, "M"), el(3, "Z")] }), []));
+  const plan = planOf(file({ character: [el(1, "A"), el(4, "B"), el(5, "C"), el(2, "M"), el(6, "ZZ"), el(3, "Z")] }), there);
   assert.equal(plan.update.length, 0);
   assert.equal(plan.counts.unchanged, 3);
   assert.deepEqual(names(after(plan, there)[0]), ["A", "B", "C", "M", "Z", "ZZ"]);
 });
 
 test("what the GM made is counted and never touched: a page, a copy of our page, a journal, a copied journal", () => {
-  const there = after(planImport(built(file({ character: [el(1, "A"), el(2, "B")], location: [{ id: id(5), name: "Quay" }] })), [], WID));
+  const there = after(planOf(file({ character: [el(1, "A"), el(2, "B")], location: [{ id: id(5), name: "Quay" }] }), []));
   const chars = there.find((j) => j._id === journalId(WID, "character"));
   const places = there.find((j) => j._id === journalId(WID, "location"));
   chars.pages.push({ ...chars.pages[1], _id: "aaaaaaaaaaaaaaaa", name: "B (Copy)" });
@@ -155,7 +232,7 @@ test("what the GM made is counted and never touched: a page, a copy of our page,
   there.push({ _id: "cccccccccccccccc", flags: {}, pages: [] });
   there.push({ ...structuredClone(chars), _id: "dddddddddddddddd" });
   // B and Quay leave the world.
-  const plan = planImport(built(file({ character: [el(1, "A")] })), there, WID);
+  const plan = planOf(file({ character: [el(1, "A")] }), there, true);
   assert.equal(plan.counts.gone, 2);
   assert.equal(plan.counts.own, 2 + 1 + 3);
   assert.deepEqual(plan.removeJournals, [], "a journal that holds a page of the GM's own stays");
@@ -165,13 +242,23 @@ test("what the GM made is counted and never touched: a page, a copy of our page,
   assert.deepEqual(now.map((j) => j.pages.length), [2, 1, 0, 3]);
 });
 
-test("while a file cannot be read nothing is removed, and links to its element stay as they are", () => {
-  const there = after(planImport(built(file({ character: [el(1, "A", { friends: [id(2)] }), el(2, "B")] })), [], WID));
-  const w = readWorld(file({ character: [el(1, "A", { friends: [id(2)] }), "{cut"] }));
-  assert.equal(w.unread.length, 1);
-  const plan = planImport(buildWorld(withKnown(w.folder, there), WID, PACK), there, WID, { keepAll: true });
-  assert.equal(plan.counts.kept, 1);
+test("a page is ours by its own id in our flag: a copy is not, whatever else its flag says", () => {
+  const there = after(planOf(file({ character: [el(1, "A")] }), []));
+  const [page] = there[0].pages;
+  assert.equal(page.flags["ow-foundry"].id, page._id);
+  assert.equal(there[0].flags["ow-foundry"].id, there[0]._id);
+  // A copy whose flag names no element: nothing but the page's own id tells it apart.
+  there[0].pages.push({ ...structuredClone(page), _id: foundryId("copy"), flags: { "ow-foundry": { ...page.flags["ow-foundry"], uuid: null } } });
+  const plan = planOf(file({ character: [el(1, "A")] }), there, true);
+  assert.deepEqual([plan.counts.own, plan.counts.gone, hasWork(plan)], [1, 0, false]);
+});
+
+test("a page of the GM's own that stands at an element's place is left, and no page is made over it", () => {
+  const there = after(planOf(file({ character: [el(1, "A"), el(2, "B")] }), []));
+  there[0].pages[1].flags = {};
+  const plan = planOf(file({ character: [el(1, "A"), el(2, "B", { description: "new" })] }), there, true);
   assert.equal(hasWork(plan), false);
+  assert.equal(plan.counts.own, 1);
 });
 
 test("pieces hold at most so many pages and so much text, and lose none", () => {

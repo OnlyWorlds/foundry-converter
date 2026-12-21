@@ -30,6 +30,11 @@ function cmpName(a, b) {
   return String(a.name || "").localeCompare(String(b.name || ""));
 }
 
+/** Whether the author marked the element hidden in the world. */
+export function isHidden(element) {
+  return element.hidden !== undefined && element.hidden !== null && element.hidden !== false;
+}
+
 /** A page's title: Foundry refuses a blank one. */
 export function pageName(element) {
   return String(element.name || "").trim() ? element.name : "Unnamed";
@@ -69,7 +74,7 @@ export function buildJournals({ world, types, byId }, { worldId, packRef }) {
       },
       sort: (i + 1) * 100000,
       ownership: { default: -1 },
-      flags: { "ow-foundry": { uuid: el.id || null, type } },
+      flags: { "ow-foundry": { uuid: el.id || null, type, ...(isHidden(el) ? { hidden: true } : {}) } },
     }));
 
     const doc = {

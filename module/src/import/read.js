@@ -21,7 +21,7 @@ export class RefusedFile extends Error {}
 
 const AGAIN = "Save the world file again from the tool that made it, and choose the new one.";
 const TOO_BIG = "This world is too big to bring in here: the limit is 1 GB unpacked, or 200,000 files. If it carries pictures, save it without them and try again.";
-const JSON_FILE = "This is a .json file, and a world comes in as an .owworld file. If you downloaded it from onlyworlds.com, download the .owworld file from the same page and choose that one.";
+const JSON_FILE = "This is a .json file, and it does not come in here. Choose your world file instead: on onlyworlds.com it is \"Download world file\", under Access on the world's page; in Atlas it is \"Download the whole world\".";
 const SENTENCES = {
   not_openable: "This is not a world file, or it is damaged. A world file ends in .owworld, or in .zip when Atlas saved it. If this is one, save or download it again: the copy may be incomplete.",
   not_a_world: "There is no OnlyWorlds world in this file. Choose a world's .owworld file, or the .zip that Atlas downloads.",
@@ -32,11 +32,15 @@ const SENTENCES = {
 
 const decoder = new TextDecoder("utf-8", { fatal: true });
 
-/** One element file, or null when it cannot be read as an element. */
+/**
+ * One element file, or null when it cannot be read as an element. An id that is not text is no
+ * id, and without one nothing tells the element's page from another at the next import.
+ */
 function readElement(data) {
   try {
     const element = JSON.parse(decoder.decode(data));
     if (!element || typeof element !== "object" || Array.isArray(element)) return null;
+    if (typeof element.id !== "string" || !element.id.trim()) return null;
     // A value nested too deep to be written on a page fails here, before anything is planned.
     JSON.stringify(element);
     return element;
@@ -47,7 +51,7 @@ function readElement(data) {
 
 /**
  * Read the file's bytes. Throws RefusedFile. Returns
- *   { worldId, folder: {world, types, byId}, count, hidden, unread: [path] }
+ *   { worldId, folder: {world, types, byId}, count, unread: [path] }
  * An element file that cannot be read is left out and named in `unread`; the rest comes in.
  */
 export function readWorld(bytes, { maxBytes = MAX_BYTES, maxEntries = MAX_FILES } = {}) {
@@ -66,18 +70,16 @@ export function readWorld(bytes, { maxBytes = MAX_BYTES, maxEntries = MAX_FILES 
   const read = [];
   const unread = [];
   const seen = new Set();
-  let hidden = 0;
   for (const { path, data } of file.files) {
     const parts = path.split("/");
     if (parts.length !== 3 || !parts[2].endsWith(".json") || parts.some((p) => p.startsWith("."))) continue;
     const element = readElement(data);
     // Two files with one id cannot both be its page: the first is read, as the folder format has it.
-    if (!element || (element.id && seen.has(element.id))) {
+    if (!element || seen.has(element.id)) {
       unread.push(path);
       continue;
     }
-    if (element.id) seen.add(element.id);
-    if (element.hidden !== undefined && element.hidden !== null && element.hidden !== false) hidden++;
+    seen.add(element.id);
     read.push({ type: parts[1], element });
   }
   const name = String(file.name || "").trim() || "Untitled World";
@@ -86,7 +88,7 @@ export function readWorld(bytes, { maxBytes = MAX_BYTES, maxEntries = MAX_FILES 
       ? `None of the ${unread.length} elements in "${name}" can be read. ${AGAIN}`
       : `The world "${name}" has no elements in it, so there is nothing to bring in.`);
   }
-  return { worldId: file.worldId, folder: groupElements({ ...file.world, name }, read), count: read.length, hidden, unread };
+  return { worldId: file.worldId, folder: groupElements({ ...file.world, name }, read), count: read.length, unread };
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
