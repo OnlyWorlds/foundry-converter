@@ -331,3 +331,20 @@ test("build:zip produces module.json at zip root + packs/, deterministically (R3
   const firstName = a.slice(30, 30 + nameLen).toString("utf8");
   assert.equal(firstName, "module.json", "module.json at zip root, first entry");
 });
+
+// --- served bookkeeping stays off the page -----------------------------------
+
+test("a served element's bookkeeping is not lore: no row and no connection for it", () => {
+  const author = "0190a000-0000-7000-8000-000000000001";
+  const html = buildPageHtml(
+    {
+      id: "0190a000-0000-7000-8000-000000000002", type: "character", name: "Maren",
+      description: "Keeps the ferry.", supertype: "Boatman",
+      created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-02T00:00:00Z", change_seq: 51936,
+      created_by: author, changed_by: author, changed_via: "key", changed_client: "a tool",
+      doors: ["api"], left_out_seal: "sealed-string",
+    },
+    () => null
+  );
+  assert.equal(html, "<p>Keeps the ferry.</p>\n<dl>\n<dt>Type</dt><dd>character</dd>\n<dt>Supertype</dt><dd>Boatman</dd>\n</dl>");
+});
