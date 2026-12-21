@@ -348,3 +348,27 @@ test("a served element's bookkeeping is not lore: no row and no connection for i
   );
   assert.equal(html, "<p>Keeps the ferry.</p>\n<dl>\n<dt>Type</dt><dd>character</dd>\n<dt>Supertype</dt><dd>Boatman</dd>\n</dl>");
 });
+
+test("an element marked hidden: its page has no row for the mark", () => {
+  const html = buildPageHtml(
+    { id: "0190a000-0000-7000-8000-000000000003", type: "character", name: "Sorrel", description: "Knows the tides.", supertype: "Pilot", hidden: true },
+    () => null
+  );
+  assert.equal(html, "<p>Knows the tides.</p>\n<dl>\n<dt>Type</dt><dd>character</dd>\n<dt>Supertype</dt><dd>Pilot</dd>\n</dl>");
+});
+
+test("the standard's other marks and a derived key are not lore either, whatever their value or prefix", () => {
+  const html = buildPageHtml(
+    {
+      id: "0190a000-0000-7000-8000-000000000004", type: "character", name: "Ilse", supertype: "Keeper",
+      hidden: false, known_of: true, x_served_trimmed: ["friends"], date_labels: { birth_date: "Year 3 of the Reign" },
+      x_mood: "rain",
+    },
+    () => null
+  );
+  assert.equal(
+    html,
+    "<dl>\n<dt>Type</dt><dd>character</dd>\n<dt>Supertype</dt><dd>Keeper</dd>\n</dl>\n" +
+      "<details class=\"ow-metadata\">\n<summary>Import metadata</summary>\n<dl>\n<dt>x_mood</dt><dd>rain</dd>\n</dl>\n</details>"
+  );
+});
