@@ -6,7 +6,7 @@
  * own flag, never by comparing the page's text: the server rewrites HTML as it stores it.
  */
 import { buildJournals } from "../convert/journals.js";
-import { sha256Hex } from "../convert/ids.js";
+import { journalId, sha256Hex } from "../convert/ids.js";
 
 const FLAG = "ow-foundry";
 /** The room the converter leaves between two pages. */
@@ -33,8 +33,15 @@ export function buildWorld(folder, worldId, packRef) {
   });
 }
 
-/** Whether this module made the journal: a copy the GM made carries the flag too, under an id of its own. */
-const isOurs = (journal) => !!journal._id && journal.flags?.[FLAG]?.id === journal._id;
+/**
+ * Whether this module made the journal for this world. A copy the GM made carries the flag too,
+ * under an id of its own; a journal dragged in from another world's compendium keeps its id, and
+ * that id is not the one this world gives the type.
+ */
+const isOurs = (journal, worldId) => {
+  const flag = journal.flags?.[FLAG];
+  return !!flag && flag.id === journal._id && journalId(worldId, flag.type) === journal._id;
+};
 
 /**
  * Whether this module put the page in this journal. Both ids count: a page dragged into another
@@ -46,9 +53,9 @@ const isOurPage = (page, journal) => !!page._id && page.flags?.[FLAG]?.id === pa
  * The world with the elements the compendium has a page for and the file does not hold. Their
  * pages stay, so a link to one of them must still lead there.
  */
-export function withKnown(folder, existing) {
+export function withKnown(folder, existing, worldId) {
   const byId = new Map(folder.byId);
-  for (const journal of existing) {
+  for (const journal of existing.filter((j) => isOurs(j, worldId))) {
     for (const page of journal.pages.filter((p) => isOurPage(p, journal))) {
       const { uuid, type } = page.flags[FLAG];
       if (uuid && !byId.has(uuid)) byId.set(uuid, { type, element: { id: uuid, name: page.name } });
@@ -94,7 +101,7 @@ function placePages(order) {
  *   remove          [{ journalId, ids }]
  *   removeJournals  [id], journals whose every page goes
  */
-export function planImport(built, existing, { remove = false } = {}) {
+export function planImport(built, existing, worldId, { remove = false } = {}) {
   const counts = { new: 0, changed: 0, unchanged: 0, missing: 0, gone: 0, own: 0, hiddenIn: 0, hidden: 0 };
   const plan = { counts, create: [], add: [], update: [], remove: [], removeJournals: [] };
   const byId = new Map(existing.map((j) => [j._id, j]));
@@ -150,7 +157,7 @@ export function planImport(built, existing, { remove = false } = {}) {
   const builtPages = new Map(built.map((j) => [j._id, new Set(j.pages.map((p) => p._id))]));
   const inFile = new Set(built.flatMap((j) => j.pages.map((p) => p._id)));
   for (const journal of existing) {
-    if (!isOurs(journal)) {
+    if (!isOurs(journal, worldId)) {
       counts.own += Math.max(1, journal.pages.length);
       continue;
     }

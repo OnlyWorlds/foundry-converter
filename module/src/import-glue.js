@@ -73,9 +73,9 @@ async function readPack(pack, say) {
  * removed. The two are built apart: a page that links to a removed one changes with it.
  */
 export function planFor({ world, pack, existing }, remove = false) {
-  const folder = remove ? world.folder : withKnown(world.folder, existing);
+  const folder = remove ? world.folder : withKnown(world.folder, existing, world.worldId);
   const built = buildWorld(folder, world.worldId, `world.${packName(world.worldId)}`);
-  return { world, pack, existing, remove, plan: planImport(built, existing, { remove }) };
+  return { world, pack, existing, remove, plan: planImport(built, existing, world.worldId, { remove }) };
 }
 
 /** Read the chosen file and plan the import. Writes nothing. Throws RefusedFile. */

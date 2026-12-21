@@ -132,7 +132,7 @@ test("a journal is the GM's to open, and a page shows its title", () => {
 /** Plan a file against a compendium as the module does: with the pages it does not hold left, or removed. */
 function planOf(bytes, there, remove = false) {
   const w = readWorld(bytes);
-  return planImport(buildWorld(remove ? w.folder : withKnown(w.folder, there), w.worldId, PACK), there, { remove });
+  return planImport(buildWorld(remove ? w.folder : withKnown(w.folder, there, w.worldId), w.worldId, PACK), there, w.worldId, { remove });
 }
 const flagOf = (journals, n) => journals.flatMap((j) => j.pages).find((p) => p._id === pageId(id(n))).flags["ow-foundry"];
 
@@ -271,6 +271,25 @@ test("a page the GM dragged into another of our journals is theirs, though it ke
   // Ana becomes a creature, where the GM's page holds her place: neither page is touched.
   const turned = planOf(file({ character: [world[1]], creature: [world[0], { id: id(5), name: "Eel" }] }), there, true);
   assert.equal(hasWork(turned), false);
+});
+
+test("a whole journal dragged in from another imported world is the GM's, though it keeps its ids", () => {
+  const there = after(planOf(file({ character: [el(1, "Ana")] }), []));
+  // The same journal as another world's import makes it: ids of its own type and page, not this world's.
+  const other = structuredClone(there[0]);
+  other._id = journalId("9b7d1c1e-0000-4000-8000-000000000009", "character");
+  other.flags["ow-foundry"].id = other._id;
+  for (const page of other.pages) page.flags["ow-foundry"].journal = other._id;
+  other.pages[0]._id = pageId(id(7));
+  Object.assign(other.pages[0].flags["ow-foundry"], { id: pageId(id(7)), uuid: id(7) });
+  there.push(other);
+  for (const remove of [false, true]) {
+    const plan = planOf(file({ character: [el(1, "Ana")] }), there, remove);
+    assert.equal(hasWork(plan), false);
+    assert.deepEqual([plan.counts.own, plan.counts.missing, plan.counts.unchanged], [1, 0, 1]);
+  }
+  // Its elements are not this world's: a link to one is not led to a page of the wrong journal.
+  assert.equal(withKnown({ byId: new Map() }, there, WID).byId.has(id(7)), false);
 });
 
 test("a type change that stopped half way is finished, in numbers that are true", () => {
