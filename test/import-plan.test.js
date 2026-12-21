@@ -231,15 +231,16 @@ test("what the GM made is counted and never touched: a page, a copy of our page,
   places.pages.push({ _id: "bbbbbbbbbbbbbbbb", name: "GM notes", sort: 5, flags: {} });
   there.push({ _id: "cccccccccccccccc", flags: {}, pages: [] });
   there.push({ ...structuredClone(chars), _id: "dddddddddddddddd" });
+  there.push({ ...structuredClone(chars), _id: "eeeeeeeeeeeeeeee", pages: [] }); // a copy, emptied
   // B and Quay leave the world.
   const plan = planOf(file({ character: [el(1, "A")] }), there, true);
   assert.equal(plan.counts.gone, 2);
-  assert.equal(plan.counts.own, 2 + 1 + 3);
+  assert.equal(plan.counts.own, 2 + 1 + 3 + 1);
   assert.deepEqual(plan.removeJournals, [], "a journal that holds a page of the GM's own stays");
   assert.deepEqual(plan.remove.flatMap((r) => r.ids).sort(), [pageId(id(2)), pageId(id(5))].sort());
   assert.deepEqual([...plan.add, ...plan.update, ...plan.create], []);
   const now = after(plan, there);
-  assert.deepEqual(now.map((j) => j.pages.length), [2, 1, 0, 3]);
+  assert.deepEqual(now.map((j) => j.pages.length), [2, 1, 0, 3, 0]);
 });
 
 test("a page is ours by its own id in our flag: a copy is not, whatever else its flag says", () => {
@@ -251,6 +252,37 @@ test("a page is ours by its own id in our flag: a copy is not, whatever else its
   there[0].pages.push({ ...structuredClone(page), _id: foundryId("copy"), flags: { "ow-foundry": { ...page.flags["ow-foundry"], uuid: null } } });
   const plan = planOf(file({ character: [el(1, "A")] }), there, true);
   assert.deepEqual([plan.counts.own, plan.counts.gone, hasWork(plan)], [1, 0, false]);
+});
+
+test("a page the GM dragged into another of our journals is theirs, though it keeps its id", () => {
+  const world = [el(1, "Ana"), el(2, "Bo")];
+  const bytes = file({ character: world, creature: [{ id: id(5), name: "Eel" }] });
+  const there = after(planOf(bytes, []));
+  const [chars, beasts] = ["character", "creature"].map((t) => there.find((j) => j._id === journalId(WID, t)));
+  beasts.pages.push({ ...structuredClone(chars.pages[0]), name: "Ana, for the hunt", text: { content: "<p>GM notes</p>" } });
+  for (const remove of [false, true]) {
+    const plan = planOf(bytes, there, remove);
+    assert.equal(hasWork(plan), false);
+    assert.deepEqual([plan.counts.own, plan.counts.new, plan.counts.changed, plan.counts.missing, plan.counts.unchanged], [1, 0, 0, 0, 3]);
+  }
+  // Ana leaves the file: our page goes on the tick, the GM's stays.
+  const gone = planOf(file({ character: [world[1]], creature: [{ id: id(5), name: "Eel" }] }), there, true);
+  assert.deepEqual(gone.remove, [{ journalId: chars._id, ids: [pageId(id(1))] }]);
+  // Ana becomes a creature, where the GM's page holds her place: neither page is touched.
+  const turned = planOf(file({ character: [world[1]], creature: [world[0], { id: id(5), name: "Eel" }] }), there, true);
+  assert.equal(hasWork(turned), false);
+});
+
+test("a type change that stopped half way is finished, in numbers that are true", () => {
+  const there = after(planOf(file({ character: [el(1, "A"), el(2, "Sword")] }), []));
+  const second = file({ character: [el(1, "A")], object: [el(2, "Sword")] });
+  const whole = planOf(second, there);
+  const half = after({ ...whole, remove: [] }, there);
+  const rest = planOf(second, half);
+  assert.deepEqual([rest.counts.new, rest.counts.changed, rest.counts.gone, rest.counts.missing, rest.counts.unchanged], [0, 0, 1, 0, 2]);
+  const now = after(rest, half);
+  assert.deepEqual(now.map((j) => names(j)), [["A"], ["Sword"]]);
+  assert.equal(hasWork(planOf(second, now)), false);
 });
 
 test("a page of the GM's own that stands at an element's place is left, and no page is made over it", () => {

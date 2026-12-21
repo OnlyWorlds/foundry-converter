@@ -15,7 +15,7 @@ In Foundry's setup screen, open **Add-on Modules → Install Module**, paste thi
 https://github.com/OnlyWorlds/foundry-converter/releases/latest/download/onlyworlds.json
 ```
 
-Then open your game world as the GM. In the sidebar on the right, open the **Settings** tab (the cogs), press **Module Management**, tick **OnlyWorlds** and save. Foundry reloads the game.
+Then open your game world as the GM. In the sidebar on the right, open the **Settings** tab (the cogs), press **Module Management**, tick **OnlyWorlds** and save, and say yes when Foundry asks to reload.
 
 It is made for and tried on Foundry 14. Foundry 13 can install it too; it has not been tried there.
 
@@ -35,7 +35,7 @@ The world is now a compendium in the **Compendium Packs** tab, under the world's
 
 **When your world changes**, press the same button and choose the new file. The dialog says what will happen to the compendium, by number of pages, before anything is written:
 
-- A page whose element changed is rewritten, and loses anything you wrote on it. A page also changes when something it links to has a new name.
+- A page whose element changed, or became another type, is rewritten, and loses anything you wrote on it. A page also changes when something it links to has a new name.
 - An unchanged page is left alone, with whatever you wrote on it.
 - A page whose element is not in the file stays, and links to it keep working. A file can hold only part of a world, so the module does not guess: tick **Remove them** if those pages should go.
 - Pages and journals you made yourself in the compendium are never touched, and neither is who can open it.
