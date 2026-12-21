@@ -2,67 +2,67 @@
 
 A Foundry VTT module that works both ways:
 
-- **Bring a world in.** Your OnlyWorlds world becomes a compendium of journals: one journal for each type, one page for each element, with links you can press from one page to the next.
-- **Take a campaign out.** Your journals and actors become an OnlyWorlds world.
+- **Bring a world in.** Turns your OnlyWorlds world into a compendium of journals: one journal per element type, one page per element, with clickable links between pages.
+- **Take a campaign out.** Exports your Foundry journals and actors as an OnlyWorlds world.
 
-Nothing is sent anywhere. Only the GM sees the module's two buttons.
+Everything stays inside your Foundry game: the module sends nothing over the network. Only the GM sees the module's two buttons.
 
 ## Install
 
-In Foundry's setup screen, open **Add-on Modules → Install Module**, paste this address and install:
+In Foundry's setup screen, open **Add-on Modules → Install Module**, paste this address, and install:
 
 ```
 https://github.com/OnlyWorlds/foundry-converter/releases/latest/download/onlyworlds.json
 ```
 
-Then open your game world as the GM. In the sidebar on the right, open the **Settings** tab (the cogs), press **Module Management**, tick **OnlyWorlds** and save, and say yes when Foundry asks to reload.
+Next, open your game world as the GM. In the right sidebar, open the **Settings** tab (the cogs), press **Module Management**, tick **OnlyWorlds**, save, and click yes when Foundry asks to reload.
 
-It is made for and tried on Foundry 14. Foundry 13 can install it too; it has not been tried there.
+Made for Foundry 14 and tried on it. Foundry 13 can install it too, though nobody has tried it there yet.
 
-If you have the older module, **OnlyWorlds Export**, switch it off and remove it: this one replaces it. A campaign you exported before keeps its ids; your choice of folders is made again.
+If you have the older **OnlyWorlds Export** module installed, switch it off and uninstall it; this module replaces it. Any campaign you exported before keeps its ids; you will just need to pick your export folders again.
 
 ## Bring a world into Foundry
 
-1. Have your world as one file.
-   - On [onlyworlds.com](https://www.onlyworlds.com): open your world's page and press **Download world file** under **Access**. It saves an `.owworld` file.
-   - In [Atlas](https://atlas.onlyworlds.com): press **Download the whole world**. It saves a `.zip`.
+1. Get your world as a single file:
+   - On [onlyworlds.com](https://www.onlyworlds.com): open your world's page and press **Download world file** under **Access** (saves an `.owworld` file).
+   - In [Atlas](https://atlas.onlyworlds.com): press **Download the whole world** (saves a `.zip`).
 2. In your game, open the Journal sidebar and press **Import OnlyWorlds**.
-3. Choose the file. The dialog says what will happen. Press **Import**.
+3. Pick the file. A dialog shows what will change before anything is written. Press **Import**.
 
-The world is now a compendium in the **Compendium Packs** tab, under the world's name.
+Your world appears as a compendium in the **Compendium Packs** tab, under the world's name.
 
-**Who can open it.** Only a GM, at first: your world may hold what your players must not know. To show it to them, right-click it in Compendium Packs, choose **Configure Ownership** and set **Player** to **Observer**. That opens every page, also those of elements marked hidden in your world. (A closed compendium is as private as any GM-only journal in Foundry: players do not see it, but Foundry does not lock it against someone who digs with their browser's developer tools.)
+**Who can open it:** only the GM at first, in case your world holds secrets your players should not see. To share it with players, right-click the compendium in **Compendium Packs**, choose **Configure Ownership**, and set **Player** to **Observer**. That opens every page in the pack, including those of elements marked hidden in your world. (A GM-only compendium is as private as any GM-only journal in Foundry: players do not see it, though Foundry does not stop someone from digging into the data with their browser's developer tools.)
 
-**When your world changes**, press the same button and choose the new file. The dialog says what will happen to the compendium, by number of pages, before anything is written:
+**When your world changes:** press **Import OnlyWorlds** again and pick the updated file. The dialog shows, in numbers of pages, what will happen before anything is written:
 
-- A page whose element changed, or became another type, is rewritten, and loses anything you wrote on it. A page also changes when something it links to has a new name.
-- An unchanged page is left alone, with whatever you wrote on it.
-- A page whose element is not in the file stays, and links to it keep working. A file can hold only part of a world, so the module does not guess: tick **Remove them** if those pages should go.
-- Pages and journals you made yourself in the compendium are never touched, and neither is who can open it.
+- If an element changed (or changed type), its page is rewritten, and anything you wrote on that page in Foundry is lost. A page is also rewritten if something it links to was renamed.
+- Unchanged pages are left alone, along with anything you wrote on them.
+- Pages whose elements are missing from the new file stay in the compendium, so links to them keep working. A file can hold just part of a world, so the module does not guess: tick **Remove them** if you want those pages deleted.
+- Journals and pages you created yourself in the compendium are never touched, and neither is who can open it.
 
-If your players can already open the compendium, they can read what comes in at once. The dialog says so first, and how many of those pages are of elements marked hidden.
+If players can already open the compendium, they will see newly imported pages right away. The dialog warns you first, and says how many of those pages belong to elements marked hidden.
 
-If an import stops half way, press the button again with the same file: it goes on from where it stopped.
+If an import stops halfway, press **Import OnlyWorlds** again with the same file to pick up where it left off.
 
-A large world takes a while: 5,000 elements took about 50 seconds on the computer it was tried on, and 30 seconds to compare when the file was chosen again.
+Large worlds take a moment: on the computer it was tried on, 5,000 elements took about 50 seconds on the first import, and about 30 seconds to compare on a re-import.
 
 ### What comes along
 
-- Each element's description, its text and number fields, and its links to other elements. A link to an element that is neither in the file nor in the compendium shows as `(unlinked: <id tail>)`.
-- Maps, Pins, Zones and Markers that are elements of the world, as pages of text, not as Foundry scenes. The ones an older world keeps in its `spatial/` folder do not come.
-- Types and fields the module does not know come too.
-- A page lists the element's own fields only. What onlyworlds.com adds to an element in a file, such as when it was last changed, by whom, or that it is marked hidden, is not shown as a field. A page of an element marked hidden keeps that mark: an export still leaves it out of the file for your players.
-- Foundry's own link commands in your text, such as `@UUID[...]` or `@Macro[...]`, show as you typed them and do nothing. What stands in double square brackets, such as the dice `[[/r 1d6]]`, stays live.
+- Each element's description, text and number fields, and links to other elements. A link to an element missing from both the file and the compendium shows as `(unlinked: <id tail>)`.
+- Maps, Pins, Zones and Markers stored as elements of the world come in as text pages, not as Foundry scenes. Older worlds that keep their maps in a separate `spatial/` folder: those are not imported.
+- Element types and fields the module does not know come in too.
+- A page lists the element's own fields only. What onlyworlds.com adds to an element in a file (such as who last changed it, when, or that it is marked hidden) is not shown on the page. A page of an element marked hidden keeps that mark, so an export still leaves it out of the file for your players.
+- Foundry link commands inside your text (such as `@UUID[...]` or `@Macro[...]`) show as you typed them and do nothing. Inline rolls in double square brackets (like `[[/r 1d6]]`) stay live.
 
 ### What does not
 
-- Pictures: a picture's address shows as text.
-- Formatting: Markdown and links inside a description show as you typed them.
-- Character sheets and items, since those depend on the game you play.
-- A world straight from your account: the module reads a file, and does not sign in.
-- An element file without an id, or one that cannot be read: the dialog names it and leaves it out.
+- **Pictures:** a picture's address shows as text.
+- **Formatting:** Markdown and links inside descriptions show as you typed them.
+- **Character sheets and items:** these depend on your game system.
+- **A world straight from your account:** the module reads a file and does not sign in to onlyworlds.com.
+- **Broken files:** an element file without an id, or one that cannot be read, is skipped and named in the dialog.
 
-A renamed world stays the same compendium, under the name it had first.
+A renamed world keeps using the same compendium, under its original name.
 
 ## Export a campaign from Foundry
 
