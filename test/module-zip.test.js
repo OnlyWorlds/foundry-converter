@@ -1,4 +1,4 @@
-// The release zip of the export module: module.json at its root, the module's lib/ and src/
+// The release zip of the Foundry module: module.json at its root, the module's lib/ and src/
 // under it and nothing else, and the same bytes on every run.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -9,11 +9,11 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { unzipSync } from "fflate";
 
-const script = fileURLToPath(new URL("../scripts/export-zip.js", import.meta.url));
-const moduleDir = new URL("../export-module/", import.meta.url);
+const script = fileURLToPath(new URL("../scripts/module-zip.js", import.meta.url));
+const moduleDir = new URL("../module/", import.meta.url);
 
-test("export-zip: module.json at the root, lib/ and src/ under it, two runs give the same bytes", () => {
-  const dir = mkdtempSync(join(tmpdir(), "export-zip-"));
+test("module-zip: module.json at the root, lib/ and src/ under it, two runs give the same bytes", () => {
+  const dir = mkdtempSync(join(tmpdir(), "module-zip-"));
   try {
     const a = join(dir, "a.zip");
     const b = join(dir, "b.zip");
@@ -25,6 +25,9 @@ test("export-zip: module.json at the root, lib/ and src/ under it, two runs give
     assert.deepEqual(Object.keys(files), [
       "module.json",
       "lib/ow-sdk.js",
+      "src/convert/html.js",
+      "src/convert/ids.js",
+      "src/convert/journals.js",
       "src/export/actors.js",
       "src/export/build.js",
       "src/export/enrichers.js",
@@ -34,6 +37,9 @@ test("export-zip: module.json at the root, lib/ and src/ under it, two runs give
       "src/export/visibility.js",
       "src/export/write.js",
       "src/glue.js",
+      "src/import/plan.js",
+      "src/import/read.js",
+      "src/import-glue.js",
     ]);
     for (const [name, data] of Object.entries(files)) {
       assert.equal(Buffer.from(data).includes("\r\n"), false, `${name} holds no Windows line ending`);

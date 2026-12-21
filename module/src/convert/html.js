@@ -42,6 +42,21 @@ export function escapeHtml(s) {
     .replace(/'/g, "&#39;");
 }
 
+/**
+ * An element's own text as it goes on a page. Foundry reads `@Name[...]` in any text it draws:
+ * a link, an embed, a system's button. Written in a world file, `@Macro[...]{The old inn}` would
+ * be a link that runs one of the GM's macros when it is pressed. The @ in a span of its own
+ * breaks the pattern and shows the same characters. Dice (`[[/r 1d6]]`) stay live.
+ */
+export function escapeText(s) {
+  return escapeHtml(s).replace(/@(?=\w+\[)/g, "<span>@</span>");
+}
+
+/** A name as a link's {label}: a brace would end the label early, and what follows would be read as text of the page. */
+function linkLabel(name) {
+  return escapeHtml(String(name).replace(/\{/g, "(").replace(/\}/g, ")").replace(/@(\w+)\[/g, "@$1("));
+}
+
 export function isExtensionKey(key) {
   return /^(x_|atlas_|shadow_)/.test(key);
 }
@@ -70,7 +85,7 @@ function paragraphs(text) {
     .split(/\n{2,}/)
     .map((p) => p.trim())
     .filter(Boolean)
-    .map((p) => `<p>${escapeHtml(p).replace(/\n/g, "<br>")}</p>`)
+    .map((p) => `<p>${escapeText(p).replace(/\n/g, "<br>")}</p>`)
     .join("\n");
 }
 
@@ -84,7 +99,7 @@ function renderLinkItems(value, resolve) {
       // absolute (Compendium.<module>.<pack>....) -- bare JournalEntry.<id> uuids
       // resolve against the WORLD collection and dead-end on click (verified live
       // in Foundry v14: bare form fromUuid -> null, absolute form -> resolves).
-      return `@UUID[Compendium.${target.packRef}.JournalEntry.${target.journalId}.JournalEntryPage.${target.pageId}]{${escapeHtml(target.name)}}`;
+      return `@UUID[Compendium.${target.packRef}.JournalEntry.${target.journalId}.JournalEntryPage.${target.pageId}]{${linkLabel(target.name)}}`;
     }
     const tail = String(uuid).replaceAll("-", "").slice(-8);
     return `<em>(unlinked: ${escapeHtml(tail)})</em>`;
@@ -129,7 +144,7 @@ export function buildPageHtml(element, resolve) {
     const dl = textRows
       .map(
         ([k, v]) =>
-          `<dt>${escapeHtml(humanize(k))}</dt><dd>${escapeHtml(String(v))}</dd>`
+          `<dt>${escapeText(humanize(k))}</dt><dd>${escapeText(String(v))}</dd>`
       )
       .join("\n");
     parts.push(`<dl>\n${dl}\n</dl>`);
@@ -141,7 +156,7 @@ export function buildPageHtml(element, resolve) {
         const items = renderLinkItems(v, resolve)
           .map((inner) => `<li>${inner}</li>`)
           .join("\n");
-        return `<h3>${escapeHtml(humanize(k))}</h3>\n<ul>\n${items}\n</ul>`;
+        return `<h3>${escapeText(humanize(k))}</h3>\n<ul>\n${items}\n</ul>`;
       })
       .join("\n");
     parts.push(`<section class="ow-connections">\n<h2>Connections</h2>\n${sections}\n</section>`);
@@ -151,7 +166,7 @@ export function buildPageHtml(element, resolve) {
     const dl = extRows
       .map(([k, v]) => {
         const text = typeof v === "object" ? JSON.stringify(v) : String(v);
-        return `<dt>${escapeHtml(k)}</dt><dd>${escapeHtml(text)}</dd>`;
+        return `<dt>${escapeText(k)}</dt><dd>${escapeText(text)}</dd>`;
       })
       .join("\n");
     parts.push(

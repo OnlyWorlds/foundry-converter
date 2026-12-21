@@ -2,9 +2,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { unzipSync, strFromU8 } from "fflate";
-import { buildExport } from "../export-module/src/export/build.js";
-import { writeBoth } from "../export-module/src/export/write.js";
-import { folderRows, initialChoices, IMPORTED } from "../export-module/src/export/folders.js";
+import { buildExport } from "../module/src/export/build.js";
+import { writeBoth } from "../module/src/export/write.js";
+import { folderRows, initialChoices, IMPORTED } from "../module/src/export/folders.js";
 import { normalizeHtml } from "./export-fixtures/normalize.js";
 
 const USERS = [{ _id: "gm00000000000001", name: "GM", role: 4 }, { _id: "kit0000000000001", name: "Kit", role: 1 }];

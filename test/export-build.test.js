@@ -5,10 +5,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { unzipSync, strFromU8 } from "fflate";
-import { buildExport } from "../export-module/src/export/build.js";
-import { writeBoth } from "../export-module/src/export/write.js";
-import { elementId, hiddenId } from "../export-module/src/export/ids.js";
-import { folderRows, initialChoices, guessType, IMPORTED } from "../export-module/src/export/folders.js";
+import { buildExport } from "../module/src/export/build.js";
+import { writeBoth } from "../module/src/export/write.js";
+import { elementId, hiddenId } from "../module/src/export/ids.js";
+import { folderRows, initialChoices, guessType, IMPORTED } from "../module/src/export/folders.js";
 import { campaign, IDS, FLAG, CHOICES, SALT } from "./export-fixtures/campaign.js";
 import { normalizeHtml } from "./export-fixtures/normalize.js";
 

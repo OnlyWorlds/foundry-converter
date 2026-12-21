@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   LEVELS, userLevel, playersLevel, packPlayerLevel, playerOwnership, hasPlayerOwner, fromPublished, isPlayer,
-} from "../export-module/src/export/visibility.js";
+} from "../module/src/export/visibility.js";
 
 const users = [
   { _id: "gm", role: 4 }, { _id: "agm", role: 3 }, { _id: "kit", role: 1 }, { _id: "ash", role: 2 },

@@ -5,8 +5,7 @@
  * alongside the compiled packs/ directory (NOT nested under a top folder).
  *
  * Usage:
- *   npm run build:zip -- --module <module-dir> [--out <zip-path>]
- *   node scripts/release-zip.js --module <module-dir>
+ *   node scripts/release-zip.js --module <module-dir> [--out <zip-path>]
  *
  * Preconditions (fail loud if unmet):
  *   - <module-dir>/module.json exists       (run the converter first)
@@ -43,7 +42,7 @@ function collect(dir, prefix, entries) {
 
 const args = parseArgs(process.argv.slice(2));
 if (!args.module) {
-  console.error("Usage: npm run build:zip -- --module <module-dir> [--out <zip-path>]");
+  console.error("Usage: node scripts/release-zip.js --module <module-dir> [--out <zip-path>]");
   process.exit(1);
 }
 
@@ -58,7 +57,7 @@ if (!existsSync(manifestPath)) {
 if (!existsSync(packsDir)) {
   console.error(
     `error: no compiled pack at ${packsDir}\n` +
-      `  run: npm run pack -- --module ${args.module}`
+      `  run: node scripts/pack.js --module ${args.module}`
   );
   process.exit(1);
 }

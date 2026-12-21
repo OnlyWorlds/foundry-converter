@@ -48,7 +48,7 @@ Options:
   --help, -h         show this help
 
 Then compile the LevelDB pack:
-  npm run pack -- --module <module-dir>
+  node scripts/pack.js --module <module-dir>
 `;
 
 const args = parseArgs(process.argv.slice(2));
@@ -77,7 +77,7 @@ try {
   console.log(`out: ${outDir}`);
   console.log(`journals: ${built.journals.length} — ${byType.join(", ") || "none"}`);
   console.log(`files: ${written.length}`);
-  console.log(`next: npm run pack -- --module ${outDir}`);
+  console.log(`next: node scripts/pack.js --module ${outDir}`);
 } catch (err) {
   console.error(`error: ${err.message}`);
   process.exit(1);

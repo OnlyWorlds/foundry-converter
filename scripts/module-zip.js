@@ -1,16 +1,16 @@
 #!/usr/bin/env node
 /**
- * export-zip.js: package the export module (export-module/) into a zip a GitHub Release
+ * module-zip.js: package the Foundry module (module/) into a zip a GitHub Release
  * can attach, with the layout Foundry expects: module.json at the zip's root, and the
  * module's src/ and lib/ beside it. Nothing else goes in.
  *
  * Usage:
- *   npm run build:export-zip                    # writes export-module.zip at the repository root
- *   node scripts/export-zip.js --out <zip-path>
+ *   npm run build:module-zip                    # writes onlyworlds.zip at the repository root
+ *   node scripts/module-zip.js --out <zip-path>
  *
  * The zip is deterministic (fixed timestamps and sorted entries, via scripts/zip.js), so
- * two runs over the same files give the same bytes. Attach it to the release as onlyworlds-export.zip,
- * beside export-module/module.json as onlyworlds-export.json: RELEASING.md, "Releasing the export module".
+ * two runs over the same files give the same bytes. Attach it to the release beside
+ * module/module.json as onlyworlds.json: RELEASING.md, "Releasing the Foundry module".
  */
 
 import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
@@ -19,7 +19,7 @@ import { fileURLToPath } from "node:url";
 import { zipBuffer } from "./zip.js";
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const moduleDir = join(repo, "export-module");
+const moduleDir = join(repo, "module");
 
 function parseArgs(argv) {
   const args = {};
@@ -58,9 +58,9 @@ if (crlf.length) {
 }
 
 const zip = zipBuffer(entries);
-const outPath = args.out ? resolve(args.out) : join(repo, "export-module.zip");
+const outPath = args.out ? resolve(args.out) : join(repo, "onlyworlds.zip");
 writeFileSync(outPath, zip);
 
 const version = JSON.parse(readFileSync(manifestPath, "utf8")).version;
 console.log(`zipped: ${entries.length} entries -> ${outPath} (${zip.length} bytes, v${version})`);
-console.log(`attach to a release tagged export-v${version}: ${outPath} as onlyworlds-export.zip, and ${manifestPath} as onlyworlds-export.json`);
+console.log(`attach to a release tagged module-v${version}: ${outPath} as onlyworlds.zip, and ${manifestPath} as onlyworlds.json`);

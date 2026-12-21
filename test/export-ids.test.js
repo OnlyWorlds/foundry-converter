@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import {
   sha1, uuid5, NAMESPACE_URL, FOUNDRY_NAMESPACE, worldId, elementId, hiddenId, newSalt, isUuid,
-} from "../export-module/src/export/ids.js";
+} from "../module/src/export/ids.js";
 
 const hex = (b) => Buffer.from(b).toString("hex");
 const enc = (s) => new TextEncoder().encode(s);
@@ -49,7 +49,7 @@ test("the world, element and hidden ids are fixed UUIDv5 strings of the salt and
 
 test("ids.js uses no crypto.subtle and no randomUUID (an http:// LAN page has neither)", async () => {
   const { readFileSync } = await import("node:fs");
-  const src = readFileSync(new URL("../export-module/src/export/ids.js", import.meta.url), "utf8");
+  const src = readFileSync(new URL("../module/src/export/ids.js", import.meta.url), "utf8");
   const code = src.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
   assert.ok(!/subtle|randomUUID/.test(code));
 });

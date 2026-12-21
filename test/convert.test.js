@@ -7,8 +7,8 @@ import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 
 import { readWorldFolder } from "../src/folder.js";
-import { foundryId, journalId, pageId } from "../src/ids.js";
-import { buildPageHtml, escapeHtml, isLinkValue } from "../src/html.js";
+import { foundryId, journalId, pageId } from "../module/src/convert/ids.js";
+import { buildPageHtml, escapeHtml, isLinkValue } from "../module/src/convert/html.js";
 import { buildModule, defaultModuleId, packageVersion, DEFAULT_REPO_URL } from "../src/module.js";
 
 const here = dirname(fileURLToPath(import.meta.url));

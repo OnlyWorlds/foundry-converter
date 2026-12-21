@@ -3,16 +3,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { unzipSync, strFromU8 } from "fflate";
-import { buildExport } from "../export-module/src/export/build.js";
-import * as write from "../export-module/src/export/write.js";
-import { parse, takeSecrets, toMarkdown } from "../export-module/src/export/html.js";
+import { buildExport } from "../module/src/export/build.js";
+import * as write from "../module/src/export/write.js";
+import { parse, takeSecrets, toMarkdown } from "../module/src/export/html.js";
 
 // Loaded indirectly so that on a version without checkFiles or enrichers.js, each test
 // fails on its own instead of the whole file failing to load.
 const { writeBoth } = write;
 const checkFiles = (...a) => write.checkFiles(...a);
 const { stripHiddenDcs = () => { throw new Error("no enrichers.js"); } } =
-  await import("../export-module/src/export/enrichers.js").catch(() => ({}));
+  await import("../module/src/export/enrichers.js").catch(() => ({}));
 import { normalizeHtml } from "./export-fixtures/normalize.js";
 
 const SALT = "0123456789abcdef0123456789abcdef";
