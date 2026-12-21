@@ -15,15 +15,17 @@ In Foundry's setup screen, open **Add-on Modules → Install Module**, paste thi
 https://github.com/OnlyWorlds/foundry-converter/releases/latest/download/onlyworlds.json
 ```
 
-Then open your game world, switch on **OnlyWorlds** in **Manage Modules**, and reload.
+Then open your game world as the GM. In the sidebar on the right, open the **Settings** tab (the cogs), press **Module Management**, tick **OnlyWorlds** and save. Foundry reloads the game.
 
 It is made for and tried on Foundry 14. Foundry 13 can install it too; it has not been tried there.
 
-If you have the older module, **OnlyWorlds Export**, switch it off and remove it: this one replaces it. A campaign you exported before keeps its ids.
+If you have the older module, **OnlyWorlds Export**, switch it off and remove it: this one replaces it. A campaign you exported before keeps its ids; your choice of folders is made again.
 
 ## Bring a world into Foundry
 
-1. Have your world as one file: an `.owworld` file, or the `.zip` that **Download the whole world** saves in [Atlas](https://atlas.onlyworlds.com).
+1. Have your world as one file.
+   - On [onlyworlds.com](https://www.onlyworlds.com): open your world's page and press **Download world file** under **Access**. It saves an `.owworld` file.
+   - In [Atlas](https://atlas.onlyworlds.com): press **Download the whole world**. It saves a `.zip`.
 2. In your game, open the Journal sidebar and press **Import OnlyWorlds**.
 3. Choose the file. The dialog says what will happen. Press **Import**.
 
@@ -31,11 +33,14 @@ The world is now a compendium in the **Compendium Packs** tab, under the world's
 
 **Who can open it.** Only a GM, at first: your world may hold what your players must not know. To show it to them, right-click it in Compendium Packs, choose **Configure Ownership** and set **Player** to **Observer**. That opens every page, also those of elements marked hidden in your world. (A closed compendium is as private as any GM-only journal in Foundry: players do not see it, but Foundry does not lock it against someone who digs with their browser's developer tools.)
 
-**When your world changes**, press the same button and choose the new file. The dialog counts the pages that are new, changed, gone and unchanged, and then brings the compendium up to date:
+**When your world changes**, press the same button and choose the new file. The dialog says what will happen to the compendium, by number of pages, before anything is written:
 
-- A changed page is rewritten, and the page of an element your world no longer has is removed. Anything you wrote on those pages is lost.
+- A page whose element changed is rewritten, and loses anything you wrote on it. A page also changes when something it links to has a new name.
 - An unchanged page is left alone, with whatever you wrote on it.
+- A page whose element is not in the file stays, and links to it keep working. A file can hold only part of a world, so the module does not guess: tick **Remove them** if those pages should go.
 - Pages and journals you made yourself in the compendium are never touched, and neither is who can open it.
+
+If your players can already open the compendium, they can read what comes in at once. The dialog says so first, and how many of those pages are of elements marked hidden.
 
 If an import stops half way, press the button again with the same file: it goes on from where it stopped.
 
@@ -43,17 +48,18 @@ A large world takes a while: 5,000 elements took about 50 seconds on the compute
 
 ### What comes along
 
-- Each element's description, its text and number fields, and its links to other elements. A link to an element that is not in the file shows as `(unlinked: <id tail>)`.
+- Each element's description, its text and number fields, and its links to other elements. A link to an element that is neither in the file nor in the compendium shows as `(unlinked: <id tail>)`.
 - Maps, Pins, Zones and Markers that are elements of the world, as pages of text, not as Foundry scenes. The ones an older world keeps in its `spatial/` folder do not come.
 - Types and fields the module does not know come too.
-- Foundry's own link commands in your text, such as `@UUID[...]` or `@Macro[...]`, show as you typed them and do nothing. Dice such as `[[/r 1d6]]` work.
+- Foundry's own link commands in your text, such as `@UUID[...]` or `@Macro[...]`, show as you typed them and do nothing. What stands in double square brackets, such as the dice `[[/r 1d6]]`, stays live.
 
 ### What does not
 
 - Pictures: a picture's address shows as text.
 - Formatting: Markdown and links inside a description show as you typed them.
 - Character sheets and items, since those depend on the game you play.
-- A world straight from onlyworlds.com: the module reads a file, and does not sign in.
+- A world straight from your account: the module reads a file, and does not sign in.
+- An element file without an id, or one that cannot be read: the dialog names it and leaves it out.
 
 A renamed world stays the same compendium, under the name it had first.
 
@@ -78,7 +84,7 @@ In detail, the way Foundry shows journals to players:
 - An entry with some pages players can read becomes one element holding those pages. Its other pages, and its secret sections you have not revealed, go into one hidden element of their own ("<name> (hidden details)"). A secret you have revealed in play crosses.
 - An entry players cannot open, with a page you have opened to them: the page crosses under its own name, and the entry's name stays in its hidden details. Foundry does not list that entry for your players; the export keeps its name back too.
 - An entry players cannot read at all becomes one hidden element.
-- In a compendium, the pack's setting for players decides.
+- In a compendium, the setting for players in **Configure Ownership** decides, for all its pages. A page that **Import OnlyWorlds** made of an element marked hidden in its world is the exception: it stays out of the players' file and is marked hidden in yours, also when your players can open the compendium.
 - A journal entry a player owns is their own writing: it is left out unless you tick it in the dialog.
 - Links to something players can read stay links; any other link keeps only its label (an `@Embed` is treated as a link, never expanded; the dialog counts the ones whose page is not in the players' file).
 - Text a page does not show (under a `hidden` attribute or `display: none`) is left out.
@@ -87,7 +93,7 @@ In detail, the way Foundry shows journals to players:
 
 ### Types and actors
 
-The dialog lists your folders. Choose an OnlyWorlds type for each, or leave it out; a folder named NPCs, Characters, Locations, Places, Monsters or Bestiary starts with a guess. The compendiums that came with your game system or a module are listed apart, closed, and stay out unless you choose a type there. A compendium that **Import OnlyWorlds** made is listed as "as imported from OnlyWorlds": its pages keep their types and ids.
+The dialog lists your folders. Choose an OnlyWorlds type for each, or leave it out; a folder named NPCs, Characters, Locations, Places, Monsters or Bestiary starts with a guess. The compendiums that came with your game system or a module are listed apart, closed, and stay out unless you choose a type there. A compendium that **Import OnlyWorlds** made is listed as "as imported from OnlyWorlds": its pages keep their types and ids. It is chosen from the start, so an export after an import holds the imported world too: choose **(leave out)** for it if you want your campaign alone.
 
 Actors are exported from folders you type Character or Creature. On D&D 5e:
 
@@ -126,7 +132,7 @@ node scripts/pack.js --module ./ow-my-world       # compiles packs-source/lore i
 
 The converter itself has no dependencies; `npm install` fetches Foundry's official [foundryvtt-cli](https://github.com/foundryvtt/foundryvtt-cli), which packs the compendium.
 
-Then copy `ow-my-world/` into your Foundry user data folder, under `Data/modules/`, switch on **My World (OnlyWorlds)** in **Manage Modules** and reload. The **My World Lore** compendium holds the world. Every player can open it, as with any module's compendium, until you change that in **Configure Ownership**.
+Then copy `ow-my-world/` into your Foundry user data folder, under `Data/modules/`, switch on **My World (OnlyWorlds)** in **Module Management** and reload. The **My World Lore** compendium holds the world. Every player can open it, as with any module's compendium, until you change that in **Configure Ownership**.
 
 The module it makes declares Foundry 11 as its minimum and is verified on Foundry 14.
 
